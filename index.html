@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Annadata Fresh Mart — Farm-fresh vegetables delivered in Sikar</title>
-<meta name="description" content="Chemical-free vegetables from Sitaram Khichar's farm near Piprali, Sikar. Harvested in the morning, delivered to your home in the 6–8 AM or 6–8 PM slot.">
+<meta name="description" content="Vegetables grown without chemical sprays on Sitaram Khichar's farm near Piprali, Sikar. Harvested in the morning, delivered to your home in the 6–8 AM or 6–8 PM slot.">
 <meta property="og:title" content="Annadata Fresh Mart, Sikar">
-<meta property="og:description" content="Farm-fresh, chemical-free vegetables delivered across Sikar.">
+<meta property="og:description" content="Farm-fresh vegetables, grown without chemical sprays, delivered across Sikar.">
 <meta property="og:image" content="assets/logo-badge.png">
 <link rel="icon" href="assets/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="Annadata">
 <link rel="preload" href="assets/fonts/mukta-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fraunces-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=10">
 <script>window.__bip=null;addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__bip=e;document.dispatchEvent(new Event("af-can-install"))});</script>
 <!-- Google Analytics (Google tag) -->
 <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-MXP9XXDD"></script>
@@ -47,7 +47,7 @@
   <symbol id="mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol>
 </svg>
 
-<div class="top"><div class="wrap"><span data-t="topFree"></span><span class="hide-m">·</span><span class="hide-m" data-t="topMin"></span><span>·</span><span data-t="topSlots"></span></div></div>
+<div class="top"><div class="wrap"><span data-t="topFree"></span><span class="hide-m">·</span><span class="hide-m" data-t="topMin"></span><span class="hide-m">·</span><span class="hide-m" data-t="topSlots"></span></div></div>
 
 <header class="hdr"><div class="wrap">
   <a class="logo" href="#top" aria-label="Annadata Fresh Mart home"><img src="assets/logo-h.png" alt="Annadata Fresh Mart" width="118" height="42"></a>
@@ -58,6 +58,7 @@
     <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="hi" aria-pressed="false">हिं</button></div>
     <button class="ic" type="button" id="accBtn" aria-label="My account"><svg class="i"><use href="#user"/></svg><span class="dot" id="accDot" hidden></span></button>
     <button class="cartbtn" type="button" data-open-cart><svg class="i"><use href="#bag"/></svg><span id="cartBtnTxt"></span></button>
+    <button class="mcart" type="button" data-open-cart aria-label="Cart"><svg class="i"><use href="#bag"/></svg><span class="num" id="mcartN" hidden></span></button>
   </div>
 </div>
 <div class="msearch"><label class="search"><svg class="i"><use href="#search"/></svg><span class="sr" data-t="searchLabel"></span><input type="search" class="q-in" data-ph="searchPh" autocomplete="off"></label></div>
@@ -67,7 +68,8 @@
 <main id="top">
 <section class="hero"><div class="wrap">
   <div>
-    <h1 data-t-html="heroTitle"></h1>
+    <span class="eyebrow"><i></i><span data-t="heroEyebrow"></span></span>
+    <h1 data-t-html="heroTitle" id="heroH1"></h1>
     <p class="lead" data-t="heroLead"></p>
     <div class="cta">
       <a class="btn btn-p" href="#shop"><span data-t="heroShop"></span><svg class="i"><use href="#arrow"/></svg></a>
@@ -79,8 +81,20 @@
       <div><b data-t="f3b"></b><span data-t="f3"></span></div>
     </div>
   </div>
-  <div class="photo">
-    <img src="assets/clip-polyhouse.jpg" alt="Cucumber net house at the Annadata farm near Piprali" width="480" height="858" fetchpriority="high">
+  <div class="stage" id="stage">
+    <div class="st3d" id="st3d">
+      <span class="halo" aria-hidden="true"></span>
+      <span class="ring" aria-hidden="true"></span>
+      <div class="hub" aria-hidden="true">
+        <svg class="rtext" viewBox="0 0 200 200"><defs><path id="rc" d="M100 100m-78 0a78 78 0 1 1 156 0a78 78 0 1 1-156 0"/></defs><text><textPath href="#rc" startOffset="0">FRESH FROM PIPRALI FARM · SIKAR · NO CHEMICAL SPRAYS · </textPath></text></svg>
+        <img src="assets/logo-badge.png" alt="" width="120" height="120">
+      </div>
+      <div class="orbit" id="orbit" aria-hidden="true"></div>
+      <svg class="lf l1" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/></svg>
+      <svg class="lf l2" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/></svg>
+      <svg class="lf l3" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/></svg>
+      <i class="spk s1"></i><i class="spk s2"></i><i class="spk s3"></i><i class="spk s4"></i>
+    </div>
     <span class="pin"><svg class="i" style="width:16px;height:16px"><use href="#pin"/></svg><span data-t="farmPin"></span></span>
     <div class="harvest"><span class="hd"><svg class="i"><use href="#sprout"/></svg></span><div><small data-t="harvestSmall"></small><strong id="harvestList"></strong></div></div>
   </div>
@@ -115,7 +129,7 @@
     <button class="btn btn-g" type="button" data-open-member><span data-t="memBtn"></span><svg class="i"><use href="#arrow"/></svg></button>
   </div>
   <div class="guide">
-    <img src="assets/zucchini-green.jpg" alt="" loading="lazy" width="480" height="480">
+    <img src="assets/products/p-yellow-zucchini.jpg" alt="" loading="lazy" width="480" height="480">
     <div><h2 data-t="gTitle"></h2><p data-t="gText"></p><a class="lnk" href="zucchini.html"><span data-t="gLink"></span><svg class="i"><use href="#arrow"/></svg></a></div>
   </div>
 </div></section>
@@ -128,7 +142,7 @@
 <section class="founder"><div class="wrap">
   <button class="pamph" type="button" data-open-story aria-label="Read the story of Sitaram Khichar">
     <span class="tape" aria-hidden="true"></span>
-    <span class="ph"><img src="assets/clip-field.jpg" alt="" loading="lazy" width="480" height="860"></span>
+    <span class="ph"><img class="scene" src="assets/farm-scene.svg?v=1" alt="" loading="lazy" width="480" height="500"></span>
     <span class="tx">
       <span class="stamp"><svg class="i" style="width:16px;height:16px"><use href="#book"/></svg><span data-t="pStamp"></span></span>
       <h2 data-t="pTitle"></h2>
@@ -172,16 +186,20 @@
   <div id="loginBody"></div>
 </div></div>
 
+<section class="story pdp" id="pdp" aria-hidden="true" role="dialog" aria-label="Product details">
+  <div class="story-top"><button class="x" type="button" data-close-pdp aria-label="Back"><svg class="i"><use href="#back"/></svg></button><img src="assets/logo-h.png" alt="Annadata Fresh Mart"><button class="mcart pdcart" type="button" data-open-cart aria-label="Cart"><svg class="i"><use href="#bag"/></svg><span class="num" id="pdCartN" hidden></span></button></div>
+  <div id="pdpBody"></div>
+</section>
+
 <section class="story" id="story" aria-hidden="true" role="dialog" aria-label="Story of Sitaram Khichar">
   <div class="story-top"><img src="assets/logo-h.png" alt="Annadata Fresh Mart"><button class="x" type="button" data-close-story aria-label="Close story"><svg class="i"><use href="#x"/></svg></button></div>
   <div class="story-hero">
-    <video id="storyVid" muted loop playsinline preload="none" poster="assets/clip-field.jpg"><source src="assets/clip-field.mp4" type="video/mp4"></video>
+    <img class="scene" src="assets/farm-scene.svg?v=1" alt="" width="480" height="500">
     <div class="cap"><h2 data-t="sTitle"></h2><p data-t="sLead"></p></div>
   </div>
   <div class="story-body">
     <p data-t="sIntro"></p>
     <ol class="tl" id="timeline"></ol>
-    <div class="story-gal"><img src="assets/clip-polyhouse.jpg" alt="Net house with cucumber vines" loading="lazy"><img src="assets/clip-seedlings.jpg" alt="Seedlings at the farm" loading="lazy"></div>
     <div class="cta"><button class="btn btn-p" type="button" data-close-story data-goto-shop><span data-t="sShop"></span><svg class="i"><use href="#arrow"/></svg></button><a class="btn btn-o" id="mapLink" href="#" target="_blank" rel="noopener" data-t="sMap"></a></div>
   </div>
 </section>
@@ -191,8 +209,9 @@
 
 <script src="assets/supabase.js"></script>
 <script src="assets/map.js?v=2"></script>
-<script src="config.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="config.js?v=10"></script>
+<script src="catalog.js?v=1"></script>
+<script src="app.js?v=10"></script>
 <script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}</script>
 </body>
 </html>

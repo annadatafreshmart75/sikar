@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 500" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Animated farm in Piprali: sunrise over the fields and a delivery scooter riding to Sikar">
+<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FCE7B8"/><stop offset=".55" stop-color="#FBF1DA"/><stop offset="1" stop-color="#FBF7EE"/></linearGradient>
+  <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFD978" stop-opacity=".9"/><stop offset="1" stop-color="#FFD978" stop-opacity="0"/></radialGradient>
+  <linearGradient id="field" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4E9A3E"/><stop offset="1" stop-color="#2E6B33"/></linearGradient>
+  <linearGradient id="field2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E6B33"/><stop offset="1" stop-color="#1F4D2B"/></linearGradient>
+  <linearGradient id="cuc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2F7A2E"/><stop offset=".5" stop-color="#5DAA44"/><stop offset="1" stop-color="#2F7A2E"/></linearGradient>
+  <linearGradient id="zuc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E9B31C"/><stop offset=".5" stop-color="#FFD84A"/><stop offset="1" stop-color="#E0A814"/></linearGradient>
+  <path id="leaf" d="M0 0C-9-6-12-18-4-28C2-20 6-10 0 0Z"/>
+  <g id="plant"><path d="M0 0V-26" stroke="#2E6B33" stroke-width="2.5" stroke-linecap="round"/><use href="#leaf" fill="#5DAA44" transform="translate(0 -8) rotate(-38)"/><use href="#leaf" fill="#4E9A3E" transform="translate(0 -14) rotate(40)"/><use href="#leaf" fill="#6FBF52" transform="translate(0 -24) rotate(-6) scale(.8)"/></g>
+  <style>
+    .sun{animation:rise 2.6s cubic-bezier(.2,.8,.2,1) both,breathe 5s 2.6s ease-in-out infinite}
+    @keyframes rise{from{transform:translateY(70px)}to{transform:none}}
+    @keyframes breathe{50%{transform:scale(1.04)}}
+    .sun{transform-box:fill-box;transform-origin:center}
+    .cloud{animation:drift 26s linear infinite}
+    .cloud.b{animation-duration:38s;animation-delay:-14s}
+    @keyframes drift{from{transform:translateX(-160px)}to{transform:translateX(560px)}}
+    .sway{transform-box:fill-box;transform-origin:50% 100%;animation:sway 3.2s ease-in-out infinite}
+    .sway.d1{animation-delay:-.8s}.sway.d2{animation-delay:-1.6s}.sway.d3{animation-delay:-2.4s}
+    @keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+    .pop{transform-box:fill-box;transform-origin:50% 0;animation:pop .7s cubic-bezier(.3,1.6,.5,1) both,dangle 3s ease-in-out infinite}
+    .pop.p2{animation-delay:.9s,.9s}.pop.p3{animation-delay:1.3s,1.3s}.pop.p4{animation-delay:1.7s,1.7s}
+    .pop{animation-delay:.5s,.5s}
+    @keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+    @keyframes dangle{0%,100%{rotate:-3deg}50%{rotate:3deg}}
+    .bird{animation:fly 14s linear infinite}
+    @keyframes fly{from{transform:translate(-40px,0)}to{transform:translate(540px,-40px)}}
+    .wing{transform-box:fill-box;transform-origin:center bottom;animation:flap .45s ease-in-out infinite alternate}
+    @keyframes flap{to{transform:scaleY(-.6)}}
+    .pinm{transform-box:fill-box;transform-origin:50% 100%;animation:bounce 1.6s ease-in-out infinite}
+    @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+    .wheel{transform-box:fill-box;transform-origin:center;animation:spin .6s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .smoke{animation:puff 1.2s ease-out infinite}
+    @keyframes puff{from{opacity:.6;transform:translate(0,0) scale(.6)}to{opacity:0;transform:translate(-14px,-6px) scale(1.4)}}
+    .smoke{transform-box:fill-box;transform-origin:center}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+  </style>
+</defs>
+
+<rect width="480" height="500" fill="url(#sky)"/>
+<!-- sun -->
+<g class="sun"><circle cx="330" cy="120" r="90" fill="url(#glow)"/><circle cx="330" cy="120" r="40" fill="#FFC94A"/><circle cx="330" cy="120" r="40" fill="none" stroke="#F4B43A" stroke-width="3"/></g>
+<!-- clouds -->
+<g class="cloud" opacity=".9"><g transform="translate(40 70)" fill="#fff"><ellipse cx="0" cy="0" rx="34" ry="13"/><ellipse cx="22" cy="-8" rx="22" ry="15"/><ellipse cx="-16" cy="-5" rx="16" ry="11"/></g></g>
+<g class="cloud b" opacity=".75"><g transform="translate(120 150) scale(.8)" fill="#fff"><ellipse cx="0" cy="0" rx="34" ry="13"/><ellipse cx="22" cy="-8" rx="22" ry="15"/><ellipse cx="-16" cy="-5" rx="16" ry="11"/></g></g>
+<!-- birds -->
+<g class="bird"><g transform="translate(0 92)" stroke="#1F4D2B" stroke-width="2" fill="none" stroke-linecap="round"><path class="wing" d="M0 0q6-6 12 0q6-6 12 0"/></g></g>
+<g class="bird" style="animation-delay:-5s"><g transform="translate(0 118) scale(.7)" stroke="#1F4D2B" stroke-width="2.4" fill="none" stroke-linecap="round"><path class="wing" d="M0 0q6-6 12 0q6-6 12 0"/></g></g>
+
+<!-- far hills -->
+<path d="M0 200C70 170 140 182 210 196S360 170 480 188V260H0Z" fill="#CFE3BE"/>
+<path d="M0 222C90 200 170 214 260 222S410 204 480 214V280H0Z" fill="#A9CE8E"/>
+<!-- net house -->
+<g transform="translate(46 186)" opacity=".95"><path d="M0 40V14Q42-8 84 14V40Z" fill="#EEF4E6" stroke="#9DB98A" stroke-width="2"/><path d="M14 40V8M28 40V3M42 40V1M56 40V3M70 40V8" stroke="#B7CDA7" stroke-width="1.5"/></g>
+<!-- field with rows -->
+<path d="M0 238C120 226 300 224 480 236V500H0Z" fill="url(#field)"/>
+<g stroke="#6FBF52" stroke-width="3" fill="none" opacity=".55" stroke-linecap="round">
+  <path d="M0 262C140 252 330 252 480 262"/><path d="M0 290C140 278 330 278 480 290"/><path d="M0 322C140 308 330 308 480 322"/>
+</g>
+<!-- swaying plants -->
+<g fill="none">
+  <use href="#plant" class="sway" x="30" y="262"/><use href="#plant" class="sway d1" x="80" y="260"/><use href="#plant" class="sway d2" x="130" y="258"/><use href="#plant" class="sway d3" x="180" y="257"/><use href="#plant" class="sway" x="230" y="257"/><use href="#plant" class="sway d1" x="280" y="257"/><use href="#plant" class="sway d2" x="330" y="258"/><use href="#plant" class="sway d3" x="380" y="259"/><use href="#plant" class="sway" x="430" y="261"/>
+  <use href="#plant" class="sway d2" x="10" y="292" transform="scale(1)"/><use href="#plant" class="sway d3" x="60" y="290"/><use href="#plant" class="sway" x="110" y="288"/><use href="#plant" class="sway d1" x="160" y="287"/><use href="#plant" class="sway d2" x="210" y="286"/><use href="#plant" class="sway d3" x="260" y="286"/><use href="#plant" class="sway" x="310" y="287"/><use href="#plant" class="sway d1" x="360" y="288"/><use href="#plant" class="sway d2" x="410" y="290"/><use href="#plant" class="sway d3" x="460" y="292"/>
+</g>
+<!-- harvest basket: vegetables pop in -->
+<g transform="translate(150 300)">
+  <g class="pop"><g transform="translate(-30 -6) rotate(-18)"><rect x="-7" y="-34" width="14" height="44" rx="7" fill="url(#cuc)"/></g></g>
+  <g class="pop p2"><g transform="translate(-10 -12) rotate(8)"><rect x="-8" y="-36" width="16" height="46" rx="8" fill="url(#zuc)"/><path d="M-6 -36h12l-6-7z" fill="#5C8A2E"/></g></g>
+  <g class="pop p3"><g transform="translate(12 -8) rotate(-6)"><rect x="-7" y="-32" width="14" height="42" rx="7" fill="url(#cuc)"/></g></g>
+  <g class="pop p4"><g transform="translate(30 -4)"><path d="M0-30c6 10 6 26 0 34" stroke="#3E8E2E" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="-8" cy="-2" r="8" fill="#9CCB6A"/></g></g>
+  <path d="M-48 0h96l-10 34a8 8 0 0 1-8 6H-38a8 8 0 0 1-8-6z" fill="#B8862B"/>
+  <path d="M-44 10h88M-40 22h80" stroke="#9A6F1F" stroke-width="2.5"/>
+  <path d="M-30 0v40M-10 0v40M10 0v40M30 0v40" stroke="#9A6F1F" stroke-width="1.5" opacity=".6"/>
+  <rect x="-52" y="-6" width="104" height="9" rx="4.5" fill="#C99838"/>
+</g>
+<!-- road -->
+<path d="M-20 400C90 360 200 380 300 372S440 344 520 352" fill="none" stroke="#E8D7B0" stroke-width="30" stroke-linecap="round"/>
+<path id="road" d="M-20 400C90 360 200 380 300 372S440 344 520 352" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="12 12" opacity=".8"/>
+<!-- foreground field -->
+<path d="M0 430C140 404 320 410 480 400V500H0Z" fill="url(#field2)"/>
+
+<!-- house in Sikar with pin -->
+<g transform="translate(408 300)"><rect x="0" y="16" width="48" height="36" rx="3" fill="#FBF7EE"/><path d="M-6 18L24-6L54 18Z" fill="#B8862B"/><rect x="18" y="32" width="12" height="20" rx="2" fill="#1F4D2B"/><rect x="6" y="24" width="9" height="9" rx="1.5" fill="#FFD978"/><rect x="34" y="24" width="9" height="9" rx="1.5" fill="#FFD978"/></g>
+<g class="pinm"><g transform="translate(432 262)"><path d="M0 0c-10 0-17 7-17 16 0 12 17 26 17 26s17-14 17-26c0-9-7-16-17-16z" fill="#B23A2A"/><circle cx="0" cy="16" r="6" fill="#fff"/></g></g>
+
+<!-- delivery scooter riding the road -->
+<g>
+  <g transform="translate(-26 -36)">
+    <circle class="smoke" cx="-4" cy="30" r="5" fill="#fff"/>
+    <!-- crate of veg -->
+    <rect x="4" y="2" width="22" height="14" rx="2" fill="#B8862B"/><circle cx="9" cy="2" r="4" fill="#E53935"/><rect x="13" y="-4" width="5" height="12" rx="2.5" fill="#4E9A3E"/><circle cx="22" cy="1" r="4" fill="#FFC94A"/>
+    <!-- body -->
+    <path d="M6 18h30l8-10h6l-6 18H10z" fill="#1F4D2B"/><path d="M44 8l-4-8" stroke="#1F4D2B" stroke-width="3" stroke-linecap="round"/>
+    <!-- rider -->
+    <circle cx="30" cy="-10" r="6" fill="#8D5A3B"/><path d="M24-12a6 6 0 0 1 12 0z" fill="#B8862B"/><path d="M26-4h8l4 14h-10z" fill="#FBF7EE"/><path d="M34 0l8 2" stroke="#8D5A3B" stroke-width="3" stroke-linecap="round"/>
+    <g class="wheel"><circle cx="12" cy="30" r="7" fill="#1D2A1F"/><circle cx="12" cy="30" r="2.5" fill="#E8D7B0"/><path d="M12 23v14M5 30h14" stroke="#4A5A4C" stroke-width="1"/></g>
+    <g class="wheel"><circle cx="44" cy="30" r="7" fill="#1D2A1F"/><circle cx="44" cy="30" r="2.5" fill="#E8D7B0"/><path d="M44 23v14M37 30h14" stroke="#4A5A4C" stroke-width="1"/></g>
+  </g>
+  <animateMotion dur="7s" repeatCount="indefinite" rotate="auto" keyPoints="0;0.86;0.86" keyTimes="0;0.82;1" calcMode="linear"><mpath href="#road"/></animateMotion>
+</g>
+</svg>

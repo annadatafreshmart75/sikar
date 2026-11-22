@@ -99,11 +99,13 @@ function applyLang() {
   if ($("#accDrawer").classList.contains("open")) renderAccount();
   if ($("#loginModal").classList.contains("open")) renderLogin();
   if ($("#story").classList.contains("open")) renderTimeline();
+  if (S.pdp) renderPdp();
+  if ($("#heroH1")) splitHero();
 }
 
 /* ---------------- products ---------------- */
 async function loadProducts() {
-  if (!sb) { S.loaded = true; renderGrid(); return; }
+  if (!sb) { S.loaded = true; renderGrid(); initStage(); return; }
   try {
     const { data, error } = await withRetry(() => sb.from("products")
       .select("id,name_en,name_hi,price,mrp,kit,active,sort,options,category,image,farm,tag_en,tag_hi")
@@ -117,7 +119,8 @@ async function loadProducts() {
   let dropped = false;
   for (const key of Object.keys(S.cart)) if (!lineInfo(key)) { delete S.cart[key]; dropped = true; }
   if (dropped) saveCart();
-  renderCats(); renderGrid(); renderCartUI(); renderHarvest();
+  renderCats(); renderGrid(); renderCartUI(); renderHarvest(); initStage();
+  if (/^#[pr]\//.test(location.hash)) routeHash();
 }
 function lineInfo(key) {
   const [id, k] = key.split("|");
@@ -161,11 +164,11 @@ function cardHTML(p) {
   const o = lines.length === 1 ? lineInfo(lines[0][0]).o : defOpt(p);
   const off = pct(o);
   return `<article class="pc" data-pid="${p.id}">
-    <div class="pim"><img src="assets/${esc(p.image || "logo-badge.png")}" alt="${esc(pname(p))}" loading="lazy" width="300" height="300">
+    <a class="pim" href="#p/${p.id}" data-pdp="${p.id}" aria-label="${t("pdView")}: ${esc(pname(p))}">${pic(p)}
       ${off ? `<span class="rib">${off}%<br>${t("off")}</span>` : ""}
-      ${p.farm ? `<span class="farm"><svg class="i"><use href="#leaf"/></svg>${t("ourFarm")}</span>` : ""}</div>
+      ${p.farm ? `<span class="farm"><svg class="i"><use href="#leaf"/></svg>${t("ourFarm")}</span>` : ""}</a>
     <span class="eta"><svg class="i"><use href="#clock"/></svg>${esc(slotShort())}</span>
-    <h4>${esc(pname(p))}</h4>
+    <h4><a href="#p/${p.id}" data-pdp="${p.id}">${esc(pname(p))}</a></h4>
     <span class="q">${esc(oname(o))}</span>
     <div class="pf"><span><b class="num">${fmt(o.price)}</b>${o.mrp > o.price ? `<s class="num">${fmt(o.mrp)}</s>` : ""}</span>${btnFor(p)}</div>
   </article>`;
@@ -222,7 +225,9 @@ function setQty(key, q) {
   refreshCard(info.p.id);
   renderCartUI();
   if ($("#optSheet").classList.contains("open")) renderSheet(info.p.id);
+  if (S.pdp) { const sy = $("#pdp").scrollTop; renderPdp(); $("#pdp").scrollTop = sy; }
   if ($("#cartDrawer").classList.contains("open") && S.view === "cart") renderDrawer();
+  if (q > before) { const bar = $("#mbar"); bar.classList.remove("bump"); void bar.offsetWidth; bar.classList.add("bump"); const im = $(`.pc[data-pid="${info.p.id}"] .pim`); if (im) im.classList.add("added"); }
   if (!before && q) { toast(t("added")); track("add_cart", info.p.name_en); }
 }
 const freeLeft = () => S.session ? (S.freeLeft ?? C.freeFirstOrders) : C.freeFirstOrders;
@@ -249,6 +254,7 @@ function renderCartUI() {
   const show = tt.lines > 0 && !document.body.classList.contains("lock");
   bar.classList.toggle("show", show);
   document.body.classList.toggle("has-cart", tt.lines > 0);
+  for (const mn of [$("#mcartN"), $("#pdCartN")]) if (mn) { mn.hidden = !tt.count; mn.textContent = tt.count; }
   $("#mbarTotal").textContent = fmt(tt.sub);
   $("#mbarSmall").textContent = `${tt.count} ${tt.count === 1 ? t("item") : t("items")} · ` + deliveryHint(tt.sub).replace("🎉 ", "");
   $("#mbarProg").style.width = (freeLeft() > 0 ? 100 : Math.min(100, Math.round(tt.sub * 100 / C.freeDeliveryAbove))) + "%";
@@ -263,7 +269,7 @@ function renderSheet(pid) {
   $("#optSub").textContent = p.kit ? t("kitNote") : t("chooseQty");
   $("#optList").innerHTML = p.options.map(o => {
     const key = p.id + "|" + o.k, q = S.cart[key] || 0, off = pct(o);
-    return `<div class="opt2"><img src="assets/${esc(p.image)}" alt=""><div class="on"><b>${esc(oname(o))}</b>${off ? `<em>${off}% ${t("off")}</em>` : ""}</div>
+    return `<div class="opt2"><img src="${imgSrc(p)}" alt=""><div class="on"><b>${esc(oname(o))}</b>${off ? `<em>${off}% ${t("off")}</em>` : ""}</div>
       <div class="pp"><b class="num">${fmt(o.price)}</b>${o.mrp > o.price ? `<s class="num">${fmt(o.mrp)}</s>` : ""}</div>
       ${q ? `<div class="stp"><button type="button" data-dec="${key}" aria-label="−">−</button><span class="num">${q}</span><button type="button" data-inc="${key}" aria-label="+">+</button></div>`
           : `<button type="button" class="addb" data-addkey="${key}">${t("add")}</button>`}</div>`;
@@ -307,12 +313,13 @@ function renderDrawer() {
     <div class="row"><span>${t("deliveryFee")}<small id="billKm" style="display:block;color:var(--ink-2);font-size:12.5px"></small></span><b class="num" id="billFee">${tt.fee ? fmt(tt.fee) : `<span class="save">${t("free")}</span>`}</b></div>
     <div class="row tot"><span>${t("grandTotal")}</span><span class="num" id="billTotal">${fmt(tt.total)}</span></div>
     ${tt.mrp > tt.sub ? `<div class="row"><span class="save">${t("youSave")}</span><span class="save num">${fmt(tt.mrp - tt.sub)}</span></div>` : ""}</div>`;
-  const hint = `<div class="hint"><svg class="i"><use href="#truck"/></svg>${deliveryHint(tt.sub)}</div>`;
+  const fpct = freeLeft() > 0 ? 100 : Math.min(100, Math.round(tt.sub * 100 / C.freeDeliveryAbove));
+  const hint = `<div class="hint"><svg class="i"><use href="#truck"/></svg><span style="flex:1">${deliveryHint(tt.sub)}<span class="hprog"><i style="width:${fpct}%"></i></span></span></div>`;
   if (S.view === "cart") {
     $("#cartTitle").textContent = t("cart");
     body.innerHTML = hint + `<div class="box">` + Object.entries(S.cart).map(([key, q]) => {
       const { p, o } = lineInfo(key);
-      return `<div class="line"><img src="assets/${esc(p.image)}" alt=""><div><b>${esc(pname(p))}</b><small>${esc(oname(o))}</small><div class="lp num">${fmt(o.price * q)}${o.mrp > o.price ? `<s>${fmt(o.mrp * q)}</s>` : ""}</div></div>
+      return `<div class="line"><img src="${imgSrc(p)}" alt=""><div><b>${esc(pname(p))}</b><small>${esc(oname(o))}</small><div class="lp num">${fmt(o.price * q)}${o.mrp > o.price ? `<s>${fmt(o.mrp * q)}</s>` : ""}</div></div>
         <div class="stp"><button type="button" data-dec="${key}" aria-label="−">−</button><span class="num">${q}</span><button type="button" data-inc="${key}" aria-label="+">+</button></div></div>`;
     }).join("") + `</div>` + (tt.kit ? `<div class="kit"><svg class="i"><use href="#gift"/></svg>${t("kitLine")}<em>${t("free")}</em></div>` : "") + bill;
     foot.innerHTML = `<button class="btn btn-p btn-block" type="button" id="toCheckout">${S.session ? t("proceed") : t("loginToOrder")} · <span class="num">${fmt(tt.total)}</span></button>
@@ -703,16 +710,149 @@ function openStory() {
   renderTimeline();
   const st = $("#story"); st.classList.add("open"); st.setAttribute("aria-hidden", "false"); st.scrollTop = 0;
   document.body.classList.add("lock"); renderCartUI();
-  const v = $("#storyVid"); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) { v.preload = "auto"; v.play().catch(() => {}); }
+
   if (location.hash !== "#story") history.pushState({ story: 1 }, "", "#story");
   setTimeout(() => st.querySelector(".x").focus({ preventScroll: true }), 50);
 }
 function closeStory(fromPop) {
   const st = $("#story"); if (!st.classList.contains("open")) return;
-  st.classList.remove("open"); st.setAttribute("aria-hidden", "true"); $("#storyVid").pause();
+  st.classList.remove("open"); st.setAttribute("aria-hidden", "true");
   if (!layers.length) document.body.classList.remove("lock");
   renderCartUI();
   if (!fromPop && location.hash === "#story") history.back();
+}
+
+/* ---------------- product photos, product page, recipes ---------------- */
+const PI = id => (window.PINFO || {})[id];
+function pic(p, cls = "", w = 300, lazy = true) {
+  const info = PI(p.id), alt = esc(pname(p));
+  if (!info) return `<img src="assets/${esc(p.image || "logo-badge.png")}" alt="${alt}" ${lazy ? 'loading="lazy"' : ""} width="${w}" height="${w}"${cls ? ` class="${cls}"` : ""}>`;
+  return `<picture><source type="image/webp" srcset="assets/products/${info.img}.webp"><img src="assets/products/${info.img}.jpg" alt="${alt}" ${lazy ? 'loading="lazy" decoding="async"' : ""} width="${w}" height="${w}"${cls ? ` class="${cls}"` : ""}></picture>`;
+}
+const imgSrc = p => PI(p.id) ? `assets/products/${PI(p.id).img}.jpg` : `assets/${p.image}`;
+S.pdp = null; S.pdpOpt = {};
+function openPdp(id, push = true) {
+  const p = S.products.find(x => x.id === id); if (!p) return;
+  closeRecipeView();
+  S.pdp = id; S.pdpRecipe = null;
+  const el = $("#pdp"); el.classList.add("open"); el.setAttribute("aria-hidden", "false");
+  document.body.classList.add("lock"); renderCartUI();
+  renderPdp(); el.scrollTop = 0;
+  if (push && location.hash !== "#p/" + id) history.pushState({ pdp: id }, "", "#p/" + id);
+  track("view_item", p.name_en);
+}
+function closeRecipeView() { S.pdpRecipe = null; }
+function closePdp(fromPop) {
+  const el = $("#pdp"); if (!el.classList.contains("open")) return;
+  el.classList.remove("open"); el.setAttribute("aria-hidden", "true"); S.pdp = null; S.pdpRecipe = null;
+  if (!layers.length && !$("#story").classList.contains("open")) document.body.classList.remove("lock");
+  renderCartUI();
+  if (!fromPop && /^#[pr]\//.test(location.hash)) history.back();
+}
+function pdpBtn(p) {
+  const o = S.pdpOpt[p.id] ? p.options.find(x => x.k === S.pdpOpt[p.id]) : defOpt(p);
+  const key = p.id + "|" + o.k, q = S.cart[key] || 0;
+  return q ? `<div class="stp big"><button type="button" data-dec="${key}" aria-label="−">−</button><span class="num">${q}</span><button type="button" data-inc="${key}" aria-label="+">+</button></div>`
+    : `<button type="button" class="btn btn-p addbig" data-addkey="${key}">${t("add")}</button>`;
+}
+function renderPdp() {
+  const box = $("#pdpBody"); if (!box || !S.pdp) return;
+  if (S.pdpRecipe) return renderRecipe();
+  const p = S.products.find(x => x.id === S.pdp); if (!p) return;
+  const info = PI(p.id), L = info ? info[S.lang] || info.en : null;
+  const o = S.pdpOpt[p.id] ? p.options.find(x => x.k === S.pdpOpt[p.id]) : defOpt(p);
+  const off = pct(o);
+  const opts = p.options.map(x => { const xo = pct(x); return `<button type="button" class="sz${x.k === o.k ? " on" : ""}" data-pdopt="${p.id}|${x.k}"><b>${esc(oname(x))}</b><span class="num">${fmt(x.price)}${x.mrp > x.price ? ` <s>${fmt(x.mrp)}</s>` : ""}</span>${xo ? `<em>${xo}% ${t("off")}</em>` : ""}</button>`; }).join("");
+  const nut = info ? `<h4>${t("pdNut")}</h4><div class="nut"><div><b>${info.nut.kcal}</b><span>${t("kcal")}</span></div><div><b>${info.nut.p} g</b><span>${t("protein")}</span></div><div><b>${info.nut.f} g</b><span>${t("fat")}</span></div><div><b>${info.nut.c} g</b><span>${t("carbs")}</span></div></div>` : "";
+  const sim = S.products.filter(x => x.id !== p.id && (PI(x.id)?.kind === info?.kind || x.category === p.category)).concat(S.products.filter(x => x.id !== p.id)).filter((x, i, a) => a.indexOf(x) === i).slice(0, 8);
+  const recs = (window.RECIPES || []).filter(r => info && r.kind === info.kind);
+  box.innerHTML = `<div class="pd"><div class="pd-top">
+    <div class="pd-gal"><div class="pd-img">${pic(p, "", 800, false)}${off ? `<span class="rib">${off}%<br>${t("off")}</span>` : ""}${p.farm ? `<span class="farm"><svg class="i"><use href="#leaf"/></svg>${t("ourFarm")}</span>` : ""}</div></div>
+    <div class="pd-info">
+      <nav class="crumb"><a href="#" data-close-pdp>${t("pdHome")}</a> / <a href="#" data-close-pdp data-goto-shop>${t("pdVeg")}</a> / <span>${esc(pname(p))}</span></nav>
+      <h1>${esc(pname(p))}</h1>
+      <span class="eta"><svg class="i"><use href="#clock"/></svg>${esc(slotShort())}</span>
+      <div class="pd-price"><b class="num">${fmt(o.price)}</b>${o.mrp > o.price ? `<span>MRP <s class="num">${fmt(o.mrp)}</s></span>` : ""}${off ? `<em>${off}% ${t("off")}</em>` : ""}<small>${esc(oname(o))}</small></div>
+      <h4>${t("pdSize")}</h4><div class="szs">${opts}</div>
+      <div class="pd-add">${pdpBtn(p)}</div>
+      <div class="why"><h3>${t("pdWhy")}</h3>
+        <div><span class="wi"><svg class="i"><use href="#clock"/></svg></span><p><b>${t("w1b")}</b>${t("w1")}</p></div>
+        <div><span class="wi"><svg class="i"><use href="#leaf"/></svg></span><p><b>${t("w2b")}</b>${t("w2")}</p></div>
+        <div><span class="wi"><svg class="i"><use href="#wallet"/></svg></span><p><b>${t("w3b")}</b>${t("w3")}</p></div>
+      </div>
+    </div></div>
+    ${L ? `<div class="pd-det"><h3>${t("pdDetails")}</h3><h4>${t("pdAbout")}</h4><p>${esc(L.about)}</p><h4>${t("pdUse")}</h4><p>${esc(L.use)}</p><h4>${t("pdKeep")}</h4><p>${esc(L.keep)}</p>${nut}</div>` : ""}
+    ${sim.length ? `<div class="pd-row"><h3>${t("pdSimilar")}</h3><div class="hscroll">${sim.map(cardHTML).join("")}</div></div>` : ""}
+    ${recs.length ? `<div class="pd-row"><h3>${t("pdRecipes")}</h3><div class="hscroll recs">${recs.map(r => { const R = r[S.lang] || r.en; return `<a class="rc" href="#r/${r.id}" data-recipe="${r.id}"><picture><source type="image/webp" srcset="assets/products/${r.img}.webp"><img src="assets/products/${r.img}.jpg" alt="" loading="lazy" width="600" height="400"></picture><b>${esc(R.t)}</b><small>${r.time} ${t("rcMin")}</small></a>`; }).join("")}</div></div>` : ""}
+  </div>`;
+}
+function openRecipe(rid, push = true) {
+  const r = (window.RECIPES || []).find(x => x.id === rid); if (!r) return;
+  if (!S.pdp) { const p = S.products.find(x => PI(x.id)?.kind === r.kind); if (!p) return; openPdp(p.id, false); }
+  S.pdpRecipe = rid; renderRecipe(); $("#pdp").scrollTop = 0;
+  if (push) history.pushState({ recipe: rid }, "", "#r/" + rid);
+  track("view_recipe", rid);
+}
+function renderRecipe() {
+  const r = (window.RECIPES || []).find(x => x.id === S.pdpRecipe); if (!r) return;
+  const R = r[S.lang] || r.en;
+  const prods = S.products.filter(x => PI(x.id)?.kind === r.kind).slice(0, 6);
+  $("#pdpBody").innerHTML = `<div class="rcp">
+    <div class="rcp-head"><div><h1>${esc(R.t)}</h1><p>${esc(R.d)}</p>
+      <div class="rstats"><div><b>${r.time} ${t("rcMin")}</b><span>${t("rcTime")}</span></div><div><b>${r.serves}</b><span>${t("rcServes")}</span></div></div></div>
+      <picture><source type="image/webp" srcset="assets/products/${r.img}.webp"><img src="assets/products/${r.img}.jpg" alt="${esc(R.t)}" width="1200" height="800"></picture></div>
+    <div class="rcp-body"><div><h3>${t("rcIng")}</h3><ul>${R.ing.map(i => `<li>${esc(i)}</li>`).join("")}</ul></div>
+      <div><h3>${t("rcSteps")}</h3><ol>${R.st.map(i => `<li>${esc(i)}</li>`).join("")}</ol></div></div>
+    ${prods.length ? `<div class="pd-row"><h3>${t("rcShop")}</h3><div class="hscroll">${prods.map(cardHTML).join("")}</div></div>` : ""}
+  </div>`;
+}
+function routeHash() {
+  const h = location.hash;
+  if (h.startsWith("#p/")) openPdp(decodeURIComponent(h.slice(3)), false);
+  else if (h.startsWith("#r/")) openRecipe(decodeURIComponent(h.slice(3)), false);
+  else closePdp(true);
+}
+
+/* ---------------- 3D hero stage ---------------- */
+function initStage() {
+  const orbit = $("#orbit"), stage = $("#stage"), st3d = $("#st3d"); if (!orbit || !stage) return;
+  const ids = ["zy", "cn", "ch", "zg", "pw", "ck", "co"];
+  const pick = ids.map(id => S.products.find(p => p.id === id)).filter(Boolean);
+  if (!pick.length || orbit.childElementCount) return;
+  orbit.innerHTML = pick.map((p, i) => `<span class="orb" style="--i:${i}">${pic(p, "", 240, false)}</span>`).join("");
+  const items = $$(".orb", orbit), n = items.length;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let a = 0, last = performance.now(), run = true, tx = 0, ty = 0, cx = 0, cy = 0;
+  function place() {
+    const W = stage.clientWidth, H = stage.clientHeight, Rx = W * .4, Ry = H * .16, oy = H * (innerWidth > 900 ? .4 : .5);
+    items.forEach((el, i) => {
+      const th = a + i * Math.PI * 2 / n, s = Math.sin(th), c = Math.cos(th);
+      const k = (s + 1) / 2, sc = .55 + .45 * k;
+      el.style.transform = `translate(-50%,-50%) translate(${(c * Rx).toFixed(1)}px,${(oy + s * Ry - H / 2).toFixed(1)}px) scale(${sc.toFixed(3)})`;
+      el.style.zIndex = s > -0.05 ? 30 + Math.round(k * 20) : Math.round(k * 9);
+      el.style.opacity = (.55 + .45 * k).toFixed(2);
+    });
+    cx += (tx - cx) * .06; cy += (ty - cy) * .06;
+    st3d.style.transform = `rotateX(${(cy * -6).toFixed(2)}deg) rotateY(${(cx * 8).toFixed(2)}deg)`;
+  }
+  function tick(now) {
+    const dt = Math.min(64, now - last); last = now;
+    if (!reduce) a += dt * (Math.PI * 2 / 26000);
+    place(); if (run && !reduce) requestAnimationFrame(tick);
+  }
+  place();
+  if (reduce) return;
+  new IntersectionObserver(es => { const v = es[0].isIntersecting; if (v && !run) { run = true; last = performance.now(); requestAnimationFrame(tick); } run = v; }).observe(stage);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) run = false; else if (!run) { run = true; last = performance.now(); requestAnimationFrame(tick); } });
+  stage.addEventListener("pointermove", e => { const r = stage.getBoundingClientRect(); tx = (e.clientX - r.left) / r.width - .5; ty = (e.clientY - r.top) / r.height - .5; });
+  stage.addEventListener("pointerleave", () => { tx = 0; ty = 0; });
+  requestAnimationFrame(tick);
+  stage.classList.add("live");
+}
+function splitHero() {
+  const h = $("#heroH1"); if (!h) return; let i = 0;
+  const wrap = node => { if (node.nodeType === 3) { const f = document.createDocumentFragment(); node.textContent.split(/(\s+)/).forEach(w => { if (!w) return; if (/^\s+$/.test(w)) f.append(w); else { const s = document.createElement("span"); s.className = "w"; s.style.setProperty("--d", (i++ * 70) + "ms"); s.textContent = w; f.append(s); } }); node.replaceWith(f); } else [...node.childNodes].forEach(wrap); };
+  [...h.childNodes].forEach(wrap); h.classList.add("split");
 }
 
 /* ---------------- toast ---------------- */
@@ -723,6 +863,10 @@ document.addEventListener("click", e => {
   const el = e.target.closest("button,a,[data-cat]"); if (!el) { if (e.target.id === "ov") closeLayer(); return; }
   const d = el.dataset;
   if (d.add) { const p = S.products.find(x => x.id === d.add); if (!p) return; if (p.options.length > 1) openSheet(p.id); else setQty(p.id + "|" + p.options[0].k, 1); return; }
+  if (d.pdp) { e.preventDefault(); return openPdp(d.pdp); }
+  if (d.recipe) { e.preventDefault(); return openRecipe(d.recipe); }
+  if (d.pdopt) { const [pid, k] = d.pdopt.split("|"); S.pdpOpt[pid] = k; return renderPdp(); }
+  if ("closePdp" in d) { e.preventDefault(); if (S.pdpRecipe) { history.back(); return; } closePdp(); if ("gotoShop" in d) setTimeout(() => $("#shop").scrollIntoView({ behavior: "smooth" }), 350); return; }
   if (d.addkey) return setQty(d.addkey, 1);
   if (d.inc) return setQty(d.inc, (S.cart[d.inc] || 0) + 1);
   if (d.dec) return setQty(d.dec, (S.cart[d.dec] || 0) - 1);
@@ -784,8 +928,8 @@ document.addEventListener("input", e => {
   }
   if (e.target.id === "lCode") e.target.value = e.target.value.replace(/\D/g, "");
 });
-document.addEventListener("keydown", e => { if (e.key === "Escape") { if ($("#story").classList.contains("open")) closeStory(); else closeLayer(); } });
-addEventListener("popstate", () => { if (location.hash !== "#story") closeStory(true); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { if (layers.length) closeLayer(); else if ($("#pdp").classList.contains("open")) closePdp(); else if ($("#story").classList.contains("open")) closeStory(); } });
+addEventListener("popstate", () => { if (location.hash !== "#story") closeStory(true); if (/^#[pr]\//.test(location.hash)) { if (location.hash.startsWith("#p/")) { S.pdpRecipe = null; if (S.pdp) { renderPdp(); } else routeHash(); } else routeHash(); } else closePdp(true); });
 addEventListener("storage", e => { if (e.key === "af_cart") { S.cart = store.get("af_cart", {}); renderGrid(); renderCartUI(); } });
 
 /* ---------------- PWA install ---------------- */
@@ -827,6 +971,7 @@ function readAuthErrorFromUrl() {
 async function boot() {
   S.loginEmail = store.get("af_login_email", "");
   applyLang();
+  initStage();
   updateInstallUI();
   readAuthErrorFromUrl();
   loadProducts();

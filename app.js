@@ -334,7 +334,8 @@ function renderDrawer() {
   const saved = store.get("af_checkout", {});
   const payOpts = [];
   if (C.upiId) payOpts.push(`<label class="opt"><input type="radio" name="pay" value="upi"><span><b>${t("payUpi")}</b><small>${t("payUpiS")}</small></span></label>`);
-  payOpts.push(`<label class="opt"><input type="radio" name="pay" value="cod" checked><span><b>${t("payCod")}</b><small>${t("payCodS")}</small></span></label>`);
+  if (C.razorpay) payOpts.push(`<label class="opt"><input type="radio" name="pay" value="online" checked><span><b>${t("payOnline")} <span class="paytag">${t("payOnlineTag")}</span></b><small>${t("payOnlineS")}</small><span class="payicons"><span>UPI</span><span>PhonePe</span><span>GPay</span><span>Paytm</span><span>${t("payCards")}</span><span>${t("payNetbank")}</span></span></span></label>`);
+  payOpts.push(`<label class="opt"><input type="radio" name="pay" value="cod" ${C.razorpay ? "" : "checked"}><span><b>${t("payCod")}</b><small>${t("payCodS")}</small></span></label>`);
   payOpts.push(`<label class="opt${bal < tt.total ? " dis" : ""}"><input type="radio" name="pay" value="wallet" ${bal < tt.total ? "disabled" : ""}><span><b>${t("payWallet")}</b><small>${bal < tt.total ? t("payWalletLow", { n: bal.toLocaleString("en-IN") }) : t("payWalletS", { n: bal.toLocaleString("en-IN") })}</small></span></label>`);
   body.innerHTML = `<form id="coForm" novalidate>
     <div class="box"><h5>${t("deliverTo")}</h5>
@@ -349,7 +350,7 @@ function renderDrawer() {
     <div class="box"><h5>${t("slot")}</h5><div class="opts">${slots.map((s, i) => `<label class="opt"><input type="radio" name="slot" value="${esc(s.v)}" ${i === 0 ? "checked" : ""}><span><b>${esc(s.l)}</b><small>${esc(s.v)}</small></span></label>`).join("")}</div></div>
     <div class="box"><h5>${t("pay")}</h5><div class="opts">${payOpts.join("")}</div></div>
     ${bill}</form>`;
-  foot.innerHTML = `<button class="btn btn-g btn-block" type="button" id="placeBtn">${t("placeOrder", { n: tt.total.toLocaleString("en-IN") })}</button><p class="msg err" id="placeErr" hidden></p>`;
+  foot.innerHTML = `<button class="btn btn-g btn-block" type="button" id="placeBtn">${placeLabel(tt.total)}</button><p class="msg err" id="placeErr" hidden></p>${C.razorpay ? `<p class="rzpnote" id="rzpNote">🔒 ${t("payRzpSecure")}</p>` : ""}`;
   if (S.pin) showPinMap(); else refreshQuote();
 }
 
@@ -398,7 +399,7 @@ function updateBill() {
   const tot = $("#billTotal"); if (tot) tot.textContent = fmt(tt.total);
   const k = $("#billKm"); if (k) k.textContent = S.quote && S.quote.km != null && S.view === "checkout" ? t("distKm", { n: S.quote.km, s: S.quote.store || "" }) : "";
   const oa = !!(S.quote && S.quote.out_of_area);
-  if (btn && !placing) { btn.textContent = t("placeOrder", { n: tt.total.toLocaleString("en-IN") }); btn.disabled = oa; }
+  if (btn && !placing) { btn.textContent = placeLabel(tt.total); btn.disabled = oa; }
   if (oa && $("#pinMsg")) $("#pinMsg").textContent = t("outArea");
   renderCartUI();
 }
@@ -463,6 +464,7 @@ async function placeOrder() {
     S.accData = null;
     track("order");
     S.view = "done"; renderDrawer(); renderGrid(); renderCartUI();
+    if (pay === "online") startOnlinePay(S.lastOrder);
   } catch (e) {
     const m = String(e?.message || "");
     let msg = errText(e);
@@ -473,16 +475,21 @@ async function placeOrder() {
     else if (m.includes("BAD_DETAILS")) msg = t("errAddr");
     else if (m.includes("LOGIN_REQUIRED") || e?.code === "PGRST301") { S.afterLogin = "checkout"; openLogin(); }
     errEl.textContent = msg; errEl.hidden = false;
-    btn.disabled = false; btn.textContent = t("placeOrder", { n: totals().total.toLocaleString("en-IN") });
+    btn.disabled = false; btn.textContent = placeLabel(totals().total);
   } finally { placing = false; }
 }
 function renderDone() {
   const o = S.lastOrder; if (!o) { S.view = "cart"; return renderDrawer(); }
-  $("#cartTitle").textContent = t("orderPlaced");
+  const online = o.pay === "online", due = online && !o.paid;
+  $("#cartTitle").textContent = due ? t("payPendingTitle") : t("orderPlaced");
   const upi = o.pay === "upi" && C.upiId && !o.upiDone;
   const upiLink = `upi://pay?pa=${encodeURIComponent(C.upiId)}&pn=${encodeURIComponent(C.upiName)}&am=${o.total}&cu=INR&tn=${encodeURIComponent("Annadata order " + o.id)}`;
-  $("#cartBody").innerHTML = `<div class="done"><div class="tick"><svg class="i"><use href="#check"/></svg></div><h4>${t("orderPlaced")}</h4>
-    <p><b>${t("orderNo", { n: o.id })}</b> · <span class="num">${fmt(o.total)}</span><br>${esc(t("orderPlacedSub", { slot: o.slot }))}</p></div>
+  $("#cartBody").innerHTML = (due ? `<div class="done"><div class="tick wait">₹</div><h4>${t("payPendingTitle")}</h4>
+    <p><b>${t("orderNo", { n: o.id })}</b> · <span class="num">${fmt(o.total)}</span><br>${t("payPendingSub")}</p></div>
+    <div class="box"><button class="btn btn-g btn-block" type="button" id="payNowBtn" data-pay-order="${o.id}">${t("payNowBtn", { n: o.total.toLocaleString("en-IN") })}</button>
+      <button class="btn btn-w btn-block" type="button" id="toCodBtn" style="margin-top:8px">${t("payCodInstead")}</button><p class="msg err" id="payErr" hidden></p></div>`
+    : `<div class="done"><div class="tick"><svg class="i"><use href="#check"/></svg></div><h4>${t("orderPlaced")}</h4>
+    <p><b>${t("orderNo", { n: o.id })}</b> · <span class="num">${fmt(o.total)}</span><br>${esc(t("orderPlacedSub", { slot: o.slot }))}</p>${online ? `<p class="paidok">✓ ${t("paidOk", { n: o.total.toLocaleString("en-IN") })}</p>` : ""}</div>`) + `
     ${upi ? `<div class="box"><h5>${t("upiPayTitle")}</h5><a class="btn btn-g btn-block" href="${upiLink}">${t("upiPayBtn", { n: o.total })}</a>
       <div class="f" style="margin-top:12px" id="fRef"><label for="upiRef">${t("upiRef")}</label><input id="upiRef" inputmode="numeric" maxlength="22"><span class="err"></span></div>
       <button class="btn btn-o btn-block" type="button" id="upiRefBtn">${t("upiRefBtn")}</button></div>` : ""}
@@ -490,6 +497,83 @@ function renderDone() {
       <div class="row tot"><span>${t("grandTotal")}</span><span class="num">${fmt(o.total)}</span></div></div>`;
   $("#cartFoot").innerHTML = `<a class="btn btn-p btn-block" href="${wa(waOrderText(o))}" target="_blank" rel="noopener"><svg class="i"><use href="#wa"/></svg>${t("sendWa")}</a>
     <p class="msg"><button class="linkbtn" type="button" data-close data-goto-shop>${t("continueShop")}</button> · <button class="linkbtn" type="button" data-open-orders>${t("viewOrders")}</button></p>`;
+}
+/* ---------------- Razorpay online payment ---------------- */
+function placeLabel(total) {
+  const pay = $("input[name=pay]:checked")?.value;
+  return t(pay === "online" ? "payAndPlace" : "placeOrder", { n: Number(total || 0).toLocaleString("en-IN") });
+}
+let rzpLoad = null;
+function loadRazorpay() {
+  if (window.Razorpay) return Promise.resolve();
+  if (!rzpLoad) rzpLoad = new Promise((ok, no) => {
+    const sc = document.createElement("script"); sc.src = "https://checkout.razorpay.com/v1/checkout.js"; sc.async = true;
+    sc.onload = ok; sc.onerror = () => { rzpLoad = null; no(new Error("RZP_LOAD")); }; document.head.appendChild(sc);
+  });
+  return rzpLoad;
+}
+let paying = false;
+function payBusy(on) {
+  paying = on;
+  const b = $("#payNowBtn"); if (b) { b.disabled = on; b.innerHTML = on ? `<span class="spin"></span>${t("payOpening")}` : t("payNowBtn", { n: (S.lastOrder?.total || 0).toLocaleString("en-IN") }); }
+}
+function payError(msg) {
+  const el = $("#payErr"); if (el) { el.textContent = msg; el.hidden = false; } else toast(msg);
+}
+async function fnCall(name, body) {
+  const { data, error } = await sb.functions.invoke(name, { body });
+  if (error) {
+    let code = "";
+    try { code = (await error.context.json()).error || ""; } catch {}
+    const e = new Error(code || error.message); e.code = code; throw e;
+  }
+  return data;
+}
+async function startOnlinePay(o) {
+  if (!o || paying) return;
+  payBusy(true);
+  try {
+    const [d] = await Promise.all([fnCall("razorpay-order", { order_id: o.id }), loadRazorpay()]);
+    if (d.paid) { o.paid = true; afterPaid(o); return; }
+    const rz = new window.Razorpay({
+      key: d.key, order_id: d.rzp_order_id, amount: d.amount, currency: "INR",
+      name: "Annadata Fresh Mart", description: t("orderNo", { n: o.id }),
+      image: new URL("assets/icon-192.png", location.href).href,
+      prefill: { name: d.name || o.name || "", contact: d.phone || o.phone || "", email: d.email || "" },
+      notes: { annadata_order: String(o.id) },
+      theme: { color: "#1F4D2B" },
+      handler: async r => {
+        payBusy(true);
+        try {
+          await fnCall("razorpay-verify", { order_id: o.id, ...r });
+          o.paid = true; afterPaid(o);
+        } catch (e) { payBusy(false); payError(t("payVerifyErr")); }
+      },
+      modal: { ondismiss: () => { payBusy(false); if (!o.paid) toast(t("payCancelled")); } }
+    });
+    rz.on("payment.failed", () => toast(t("payFailed")));
+    rz.open();
+    payBusy(false);
+  } catch (e) {
+    payBusy(false);
+    const c = e.code || e.message || "";
+    if (c === "NOT_PAYABLE") { toast(t("errGeneric")); S.accData = null; return; }
+    payError(c === "RZP_LOAD" || !navigator.onLine ? t("errNet") : t("payStartErr"));
+  }
+}
+function afterPaid(o) {
+  paying = false; S.accData = null; track("paid");
+  toast(t("paidOk", { n: o.total.toLocaleString("en-IN") }));
+  if (S.lastOrder && S.lastOrder.id === o.id) { S.lastOrder.paid = true; if (layers.includes($("#cartDrawer"))) { S.view = "done"; renderDone(); } }
+  if (layers.includes($("#accDrawer"))) loadAccount(true);
+}
+async function switchToCod(id) {
+  try {
+    const { error } = await sb.rpc("switch_to_cod", { p_order: id }); if (error) throw error;
+    if (S.lastOrder && S.lastOrder.id === id) { S.lastOrder.pay = "cod"; S.lastOrder.payLabel = "cod"; renderDone(); }
+    S.accData = null; toast(t("codSwitched"));
+    if (layers.includes($("#accDrawer"))) loadAccount(true);
+  } catch (e) { payError(errText(e)); }
 }
 async function submitUpiRef() {
   const v = $("#upiRef").value.replace(/\s/g, "");
@@ -658,7 +742,9 @@ function orderCard(o) {
   const st = o.status_times || {};
   const when = st.delivered ? t("deliveredOn", { d: dt(st.delivered) }) : t("deliveryOn", { s: o.slot || "" });
   const track = o.status === "cancelled" ? "" : `<div class="trk"><span class="bar" style="width:${Math.max(0, cur) * 25.3}%"></span>${steps.map((k, i) => `<div class="st ${i < cur || (i === cur && k === "delivered") ? "done" : i === cur ? "now" : ""}"><i>${i < cur || (i === cur && k === "delivered") ? "✓" : ""}</i>${t("tr" + (i + 1))}</div>`).join("")}</div>`;
-  const msg = (o.status !== "delivered" ? `<div class="msgline">${t("m_" + o.status)}</div>` : "") + (o.status === "out_for_delivery" ? `<button class="btn btn-g btn-block" type="button" data-track="${o.id}" style="margin-top:10px">${t("trackLive")}</button>` : "");
+  const due = o.status === "awaiting_payment" && o.pay_method === "online" && !o.paid;
+  const msg = (o.status !== "delivered" ? `<div class="msgline">${due ? t("m_awaiting_online") : t("m_" + o.status)}</div>` : "") +
+    (due ? `<button class="btn btn-g btn-block" type="button" data-paynow="${o.id}" data-amt="${o.total}" style="margin-top:10px">${t("payNowBtn", { n: Number(o.total).toLocaleString("en-IN") })}</button><button class="linkbtn" type="button" data-tocod="${o.id}" style="margin-top:6px;font-size:14px">${t("payCodInstead")}</button>` : "") + (o.status === "out_for_delivery" ? `<button class="btn btn-g btn-block" type="button" data-track="${o.id}" style="margin-top:10px">${t("trackLive")}</button>` : "");
   const rep = S.reportFor === o.id ? `<div class="f" style="margin-top:10px"><textarea id="repText" rows="3" placeholder="${esc(t("reportPh"))}"></textarea><span class="err" id="repErr"></span></div><button class="btn btn-p btn-block" type="button" data-rep-send="${o.id}">${t("reportSend")}</button>`
     : `<p style="margin-top:8px"><button class="linkbtn" type="button" data-rep="${o.id}" style="font-size:14px">${t("report")}</button></p>`;
   return `<div class="ord"><div class="t"><b>#${o.id} · <span class="num">${fmt(o.total)}</span></b><span class="chip ${chipCls(o.status)}">${t("st_" + o.status)}${o.status === "delivered" ? " ✓" : ""}</span></div>
@@ -882,6 +968,8 @@ document.addEventListener("click", e => {
   if (d.rep) { S.reportFor = +d.rep; renderAccount(); setTimeout(() => $("#repText")?.focus(), 50); return; }
   if (d.repSend) return sendReport(+d.repSend);
   if (d.track) return openTrack(+d.track);
+  if (d.paynow) { const os = S.accData?.orders || []; const o = os.find(x => x.id === +d.paynow); return startOnlinePay({ id: +d.paynow, total: +d.amt, name: S.profile?.full_name, phone: S.profile?.phone, paid: false, ...(o ? { items: o.items } : {}) }); }
+  if (d.tocod) return switchToCod(+d.tocod);
   if ("memStart" in d) { S.memPlan = "saathi"; return renderAccount(); }
   if ("login" in d) { closeLayer($("#accDrawer")); return openLogin(); }
   if (d.tab) { S.accTab = d.tab; S.memPlan = null; return renderAccount(); }
@@ -893,6 +981,8 @@ document.addEventListener("click", e => {
     case "pinUse": return locateMe();
     case "pinPick": return showPinMap();
     case "upiRefBtn": return submitUpiRef();
+    case "payNowBtn": return startOnlinePay(S.lastOrder);
+    case "toCodBtn": return S.lastOrder && switchToCod(S.lastOrder.id);
     case "gLogin": return googleLogin();
     case "resendBtn": return sendCode(S.loginEmail);
     case "changeEmail": S.loginStep = "start"; return renderLogin();
@@ -905,7 +995,7 @@ document.addEventListener("click", e => {
   }
 });
 $("#ov").addEventListener("click", () => closeLayer());
-document.addEventListener("change", e => { if (e.target.id === "cPhone") refreshQuote(); });
+document.addEventListener("change", e => { if (e.target.id === "cPhone") refreshQuote(); if (e.target.name === "pay" && !placing) { const b = $("#placeBtn"); if (b) b.textContent = placeLabel(totals().total); } });
 document.addEventListener("change", e => {
   if (e.target.name === "plan") { S.memPlan = e.target.value; renderAccount(); }
   if (e.target.id === "sortSel") { S.sort = e.target.value; renderGrid(); }

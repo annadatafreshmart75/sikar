@@ -5,6 +5,7 @@ window.CONFIG = {
   whatsapp: "919636032956",            // orders & help WhatsApp number
   upiId: "",                           // farmer ji ka UPI ID, e.g. "name@okaxis" — khali = UPI option band
   upiName: "Annadata Fresh Mart",
+  razorpay: true,                      // Razorpay online payment (UPI/card/netbanking) — false = option band
   freeFirstOrders: 2,                 // pehle 2 order ki delivery free (offer)
   freeDeliveryAbove: 299,             // uske baad ₹299+ par delivery free
   deliveryCharge: 30,                 // ₹299 se kam par (jab tak doori wala charge set nahi hota)
@@ -97,6 +98,11 @@ window.T = {
   kitLine:"Zucchini Recipe Kit (e-book + videos)", proceed:"Proceed to checkout", loginToOrder:"Log in to place order", orWhatsApp:"Order on WhatsApp instead",
   deliverTo:"Delivery details", name:"Full name", phone:"Mobile number (WhatsApp)", address:"House no., street, area", landmark:"Landmark (optional)", slot:"Delivery slot", pay:"Payment",
   payCod:"Pay on delivery", payCodS:"Cash or UPI to the delivery person", payWallet:"Annadata Wallet", payWalletS:"Balance: ₹{n}", payWalletLow:"Balance ₹{n}, not enough for this order", payUpi:"Pay now with UPI", payUpiS:"PhonePe, GPay, Paytm or any UPI app",
+  payOnline:"Pay online now", payOnlineTag:"Instant confirm", payOnlineS:"UPI, Debit/Credit card, Net banking", payCards:"Cards", payNetbank:"Net banking",
+  payAndPlace:"Pay ₹{n} & place order", payRzpSecure:"Secure payment by Razorpay", payPendingTitle:"Complete your payment", payPendingSub:"Your order is saved. Pay now to confirm it.",
+  payNowBtn:"Pay ₹{n} now", payCodInstead:"Pay on delivery instead", payOpening:"Opening payment…", paidOk:"Payment of ₹{n} received", payCancelled:"Payment not completed. You can try again.",
+  payFailed:"Payment failed. Please try again or choose another method.", payVerifyErr:"We couldn't confirm the payment yet. If money was deducted, it will update automatically in a few minutes.",
+  payStartErr:"Couldn't open payment. Please try again.", codSwitched:"Done! Pay when your order is delivered.", m_awaiting_online:"Payment pending. Pay online or switch to pay on delivery.",
   placeOrder:"Place order · ₹{n}", placing:"Placing order…",
   errName:"Please enter your name.", errPhone:"Enter a valid 10-digit mobile number.", errAddr:"Please enter your address.",
   orderPlaced:"Order placed!", orderNo:"Order #{n}", orderPlacedSub:"We will deliver in the {slot} slot. You'll get a confirmation on WhatsApp.",
@@ -147,6 +153,11 @@ window.T = {
   kitLine:"ज़ुकिनी रेसिपी किट (ई-बुक + वीडियो)", proceed:"चेकआउट करें", loginToOrder:"ऑर्डर के लिए लॉग इन करें", orWhatsApp:"या WhatsApp पर ऑर्डर करें",
   deliverTo:"डिलीवरी की जानकारी", name:"पूरा नाम", phone:"मोबाइल नंबर (WhatsApp)", address:"मकान नं., गली, मोहल्ला", landmark:"पास की पहचान (वैकल्पिक)", slot:"डिलीवरी स्लॉट", pay:"पेमेंट",
   payCod:"डिलीवरी पर पेमेंट", payCodS:"डिलीवरी वाले को कैश या UPI", payWallet:"अन्नदाता वॉलेट", payWalletS:"बैलेंस: ₹{n}", payWalletLow:"बैलेंस ₹{n}, इस ऑर्डर के लिए कम है", payUpi:"अभी UPI से पेमेंट", payUpiS:"PhonePe, GPay, Paytm या कोई भी UPI ऐप",
+  payOnline:"अभी ऑनलाइन पेमेंट", payOnlineTag:"तुरंत कन्फर्म", payOnlineS:"UPI, डेबिट/क्रेडिट कार्ड, नेट बैंकिंग", payCards:"कार्ड", payNetbank:"नेट बैंकिंग",
+  payAndPlace:"₹{n} दें और ऑर्डर करें", payRzpSecure:"Razorpay से सुरक्षित पेमेंट", payPendingTitle:"पेमेंट पूरा करें", payPendingSub:"आपका ऑर्डर सेव है। कन्फर्म करने के लिए अभी पेमेंट करें।",
+  payNowBtn:"अभी ₹{n} दें", payCodInstead:"इसके बजाय डिलीवरी पर पेमेंट", payOpening:"पेमेंट खुल रहा है…", paidOk:"₹{n} का पेमेंट मिल गया", payCancelled:"पेमेंट पूरा नहीं हुआ। फिर से कोशिश करें।",
+  payFailed:"पेमेंट फ़ेल हो गया। फिर से कोशिश करें या दूसरा तरीका चुनें।", payVerifyErr:"पेमेंट अभी कन्फर्म नहीं हो पाया। पैसे कटे हैं तो कुछ मिनट में अपने-आप अपडेट हो जाएगा।",
+  payStartErr:"पेमेंट नहीं खुल पाया। फिर से कोशिश करें।", codSwitched:"हो गया! डिलीवरी पर पेमेंट करें।", m_awaiting_online:"पेमेंट बाकी है। ऑनलाइन पेमेंट करें या डिलीवरी पर पेमेंट चुनें।",
   placeOrder:"ऑर्डर करें · ₹{n}", placing:"ऑर्डर हो रहा है…",
   errName:"कृपया अपना नाम लिखें।", errPhone:"सही 10 अंकों का मोबाइल नंबर लिखें।", errAddr:"कृपया अपना पता लिखें।",
   orderPlaced:"ऑर्डर हो गया!", orderNo:"ऑर्डर #{n}", orderPlacedSub:"{slot} स्लॉट में डिलीवरी होगी। WhatsApp पर कन्फर्मेशन मिलेगा।",

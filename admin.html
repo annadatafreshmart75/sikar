@@ -52,7 +52,7 @@ th{font-size:13px;color:var(--muted);font-weight:700}
 #pane{position:fixed;inset:0;z-index:30;background:rgba(15,25,17,.45);display:none;justify-content:flex-end}
 #pane.open{display:flex}#paneIn{background:var(--cream);width:min(640px,100%);height:100%;overflow:auto;padding:18px}
 .tabs{position:sticky;top:56px;z-index:4;background:var(--cream);padding:8px 0;overflow-x:auto;flex-wrap:nowrap}.tabs button{white-space:nowrap}
-</style>
+.pill{display:inline-block;background:#E6F0DC;color:#1F4D2B;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:600;margin:4px 2px 0 0}</style>
 </head>
 <body>
 <header><img src="assets/logo-h.png" alt="Annadata Fresh Mart"><span id="who"></span></header>
@@ -89,8 +89,8 @@ function google() { sb.auth.signInWithOAuth({ provider: "google", options: { red
 async function logout() { await sb.auth.signOut({ scope: "local" }); location.reload(); }
 
 function render() {
-  app.innerHTML = `<div class="tabs" role="tablist">${[["home", "🏠 Dashboard"], ["orders", "📦 Orders"], ["customers", "👥 Customers"], ["payments", "💰 Payments"], ["visitors", "📊 Visitors"], ["riders", "🛵 Delivery boys"], ["stores", "🏪 Stores & charge"], ["complaints", "⚠️ Shikayat"], ["members", "💳 Membership"], ["products", "🥬 Sabzi & rate"], ["offers", "🎁 Offers & Scratch"]].map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" onclick="tab='${k}';render()">${l}</button>`).join("")}</div><div id="body"><p>Loading…</p></div>`;
-  ({ home, orders, customers, payments, visitors, riders, stores, complaints, members, products, offers })[tab]();
+  app.innerHTML = `<div class="tabs" role="tablist">${[["home", "🏠 Dashboard"], ["orders", "📦 Orders"], ["customers", "👥 Customers"], ["payments", "💰 Payments"], ["visitors", "📊 Visitors"], ["riders", "🛵 Delivery boys"], ["stores", "🏪 Stores & charge"], ["complaints", "⚠️ Shikayat"], ["members", "💳 Membership"], ["products", "🥬 Sabzi & rate"], ["offers", "🎁 Offers & Scratch"], ["apps", "🙋 Team form"]].map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" onclick="tab='${k}';render()">${l}</button>`).join("")}</div><div id="body"><p>Loading…</p></div>`;
+  ({ home, orders, customers, payments, visitors, riders, stores, complaints, members, products, offers, apps })[tab]();
 }
 async function names(ids) { const { data } = await sb.from("profiles").select("id,full_name,phone,email").in("id", [...new Set(ids)]); return Object.fromEntries((data || []).map(p => [p.id, p])); }
 
@@ -394,6 +394,27 @@ async function saveScr() {
   const { error } = await sb.rpc("admin_save_setting", { p_key: "scratch", p_value: v });
   $("#scMsg").textContent = error ? "Error: " + error.message : "Saved ✓"; if (!error) SCR = v;
 }
+
+const ROLE_L = { delivery: "🛵 Delivery", seller: "🥬 Seller", support: "📞 Support", coordinator: "📋 Coordinator" };
+const APP_ST = { new: "🆕 Naya", called: "📞 Call kiya", selected: "✅ Select", rejected: "❌ Nahi" };
+let APP_F = "new";
+async function apps() {
+  let q = sb.from("job_applications").select("*").order("created_at", { ascending: false }).limit(300);
+  if (APP_F !== "all") q = q.eq("status", APP_F);
+  const { data, error } = await q; if (error) return $("#body").innerHTML = `<p class="err">${esc(error.message)}</p>`;
+  const f = (k, l) => `<button class="btn s ${APP_F === k ? "p" : ""}" onclick="APP_F='${k}';apps()">${l}</button>`;
+  const link = location.href.replace(/admin\.html.*$/, "join.html");
+  $("#body").innerHTML = `<p class="sub">Form ka link (ads aur WhatsApp ke liye): <a href="${link}" target="_blank">${link}</a></p>
+  <div class="filters">${f("new", "🆕 Naye")}${f("called", "📞 Call kiya")}${f("selected", "✅ Select")}${f("rejected", "❌ Nahi")}${f("all", "Sab")}<button class="btn s" onclick="apps()">↻ Refresh</button></div>` +
+  (data.length ? data.map(a => `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(a.name)}</b><span class="sub">${dt(a.created_at)} · ${APP_ST[a.status]}</span></div>
+    <div><a href="tel:+91${esc(a.phone)}">📞 ${esc(a.phone)}</a> · <a href="https://wa.me/91${esc(a.phone)}" target="_blank">WhatsApp</a></div>
+    <div class="sub">${a.age} saal${a.gender ? " · " + ({ male: "Ladka", female: "Ladki", other: "Other" })[a.gender] : ""} · 📍 ${esc(a.area)} · Bike: ${a.has_bike ? "✅" : "❌"} · Licence: ${a.has_licence ? "✅" : "❌"}</div>
+    <div>${a.roles.map(r => `<span class="pill">${ROLE_L[r] || esc(r)}</span>`).join(" ")}</div>
+    ${a.note ? `<p class="sub">“${esc(a.note)}”</p>` : ""}${a.admin_note ? `<p class="sub">📝 ${esc(a.admin_note)}</p>` : ""}
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${["called", "selected", "rejected"].map(k => `<button class="btn s ${a.status === k ? "p" : ""}" onclick="appSet(${a.id},'${k}')">${APP_ST[k]}</button>`).join("")}<button class="btn s" onclick="appNote(${a.id})">📝 Note</button></div></div>`).join("") : `<p class="sub">Is list mein koi form nahi.</p>`);
+}
+async function appSet(id, st) { const { error } = await sb.rpc("admin_set_application", { p_id: id, p_status: st }); if (error) alert(error.message); apps(); }
+async function appNote(id) { const n = prompt("Note likho (jaise: kal 11 baje interview)"); if (n === null) return; const { data } = await sb.from("job_applications").select("status").eq("id", id).single(); const { error } = await sb.rpc("admin_set_application", { p_id: id, p_status: data.status, p_note: n }); if (error) alert(error.message); apps(); }
 async function cardDone(id, on) { const { error } = await sb.rpc("admin_card_fulfilled", { p_id: id, p_done: on }); if (error) alert(error.message); if (tab === "offers") offers(); else orders(); }
 /* winner info on orders */
 let REW = {};

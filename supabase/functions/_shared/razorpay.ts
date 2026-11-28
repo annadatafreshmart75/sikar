@@ -1,7 +1,7 @@
 // Annadata Fresh Mart — shared Razorpay helpers (Supabase Edge Functions)
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-export const KEY_ID = Deno.env.get("RAZORPAY_KEY_ID") ?? "rzp_test_U4TDrF4RiOqqTr";
+export const KEY_ID = Deno.env.get("RAZORPAY_KEY_ID") ?? "";   // set in Supabase → Edge Functions → Secrets
 const KEY_SECRET = Deno.env.get("RAZORPAY_KEY_SECRET") ?? "";
 
 export const cors = {
@@ -23,7 +23,7 @@ export async function getUser(req: Request) {
   return error ? null : data.user;
 }
 
-export function keyReady() { return KEY_SECRET.length > 0; }
+export function keyReady() { return KEY_ID.length > 0 && KEY_SECRET.length > 0; }
 
 export async function rzp(path: string, init: RequestInit = {}) {
   const res = await fetch("https://api.razorpay.com/v1" + path, {

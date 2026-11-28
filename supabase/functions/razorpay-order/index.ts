@@ -12,13 +12,14 @@ Deno.serve(async (req) => {
     if (!Number.isInteger(id) || id <= 0) return json({ error: "BAD_INPUT" }, 400);
 
     const { data: o } = await admin.from("orders")
-      .select("id,user_id,total,pay_method,paid,status,rzp_order_id,name,phone")
+      .select("id,user_id,total,wallet_used,prize_used,pay_method,paid,status,rzp_order_id,name,phone")
       .eq("id", id).eq("user_id", user.id).maybeSingle();
     if (!o) return json({ error: "NO_ORDER" }, 404);
     if (o.paid) return json({ paid: true });
     if (o.pay_method !== "online" || o.status !== "awaiting_payment") return json({ error: "NOT_PAYABLE" }, 409);
 
-    const amount = o.total * 100;
+    const amount = (o.total - (o.wallet_used ?? 0) - (o.prize_used ?? 0)) * 100;   // only what is still due
+    if (amount < 100) return json({ error: "NOT_PAYABLE" }, 409);
     let rzpOrderId = o.rzp_order_id as string | null;
     if (rzpOrderId) {
       const ex = await rzp("/orders/" + rzpOrderId).catch(() => null);

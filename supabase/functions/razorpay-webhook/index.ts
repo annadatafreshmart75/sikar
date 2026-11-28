@@ -16,8 +16,8 @@ Deno.serve(async (req) => {
     if (ev.event === "payment.captured" || ev.event === "order.paid") {
       const p = ev.payload?.payment?.entity;
       if (p?.order_id) {
-        const { data: o } = await admin.from("orders").select("id,total").eq("rzp_order_id", p.order_id).maybeSingle();
-        if (o && p.amount === o.total * 100) await markPaid(o.id, p.id);
+        const { data: o } = await admin.from("orders").select("id,total,wallet_used,prize_used").eq("rzp_order_id", p.order_id).maybeSingle();
+        if (o && p.amount === (o.total - o.wallet_used - o.prize_used) * 100) await markPaid(o.id, p.id);
       }
     }
   } catch (e) { console.error(e); }

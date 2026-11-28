@@ -89,8 +89,8 @@ function google() { sb.auth.signInWithOAuth({ provider: "google", options: { red
 async function logout() { await sb.auth.signOut({ scope: "local" }); location.reload(); }
 
 function render() {
-  app.innerHTML = `<div class="tabs" role="tablist">${[["home", "🏠 Dashboard"], ["orders", "📦 Orders"], ["customers", "👥 Customers"], ["payments", "💰 Payments"], ["visitors", "📊 Visitors"], ["riders", "🛵 Delivery boys"], ["stores", "🏪 Stores & charge"], ["complaints", "⚠️ Shikayat"], ["members", "💳 Membership"], ["products", "🥬 Sabzi & rate"]].map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" onclick="tab='${k}';render()">${l}</button>`).join("")}</div><div id="body"><p>Loading…</p></div>`;
-  ({ home, orders, customers, payments, visitors, riders, stores, complaints, members, products })[tab]();
+  app.innerHTML = `<div class="tabs" role="tablist">${[["home", "🏠 Dashboard"], ["orders", "📦 Orders"], ["customers", "👥 Customers"], ["payments", "💰 Payments"], ["visitors", "📊 Visitors"], ["riders", "🛵 Delivery boys"], ["stores", "🏪 Stores & charge"], ["complaints", "⚠️ Shikayat"], ["members", "💳 Membership"], ["products", "🥬 Sabzi & rate"], ["offers", "🎁 Offers & Scratch"]].map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" onclick="tab='${k}';render()">${l}</button>`).join("")}</div><div id="body"><p>Loading…</p></div>`;
+  ({ home, orders, customers, payments, visitors, riders, stores, complaints, members, products, offers })[tab]();
 }
 async function names(ids) { const { data } = await sb.from("profiles").select("id,full_name,phone,email").in("id", [...new Set(ids)]); return Object.fromEntries((data || []).map(p => [p.id, p])); }
 
@@ -123,6 +123,8 @@ async function orders() {
   let q = sb.from("orders").select("*").order("created_at", { ascending: false }).limit(200);
   if (STAGES[filter]) q = q.in("status", STAGES[filter]);
   const { data, error } = await q; if (error) return $("#body").innerHTML = `<p class="err">${esc(error.message)}</p>`;
+  const uids = [...new Set(data.map(o => o.user_id).filter(Boolean))];
+  REW = uids.length ? ((await sb.rpc("admin_reward_infos", { p_users: uids })).data || {}) : {};
   const f = (k, l) => `<button class="btn s ${filter === k ? "p" : ""}" onclick="filter='${k}';orders()">${l}</button>`;
   $("#body").innerHTML = `<div class="filters">${f("new", "🆕 Naye")}${f("confirmed", "✅ Confirmed")}${f("out", "🛵 Raste mein")}${f("delivered", "📦 Delivered")}${f("cancelled", "❌ Cancelled")}${f("all", "Sab")}<button class="btn s" onclick="orders()">↻ Refresh</button></div>` +
     (data.length ? data.map(orderCardA).join("") : `<p class="sub">Is list mein koi order nahi.</p>`);
@@ -142,7 +144,7 @@ function orderCardA(o) {
     <ul class="items">${(o.items || []).map(i => `<li>${esc(i.name)} ${i.opt ? "(" + esc(i.opt) + ")" : ""} × ${i.qty} = ${fmt(i.price * i.qty)}</li>`).join("")}${o.has_kit ? "<li>🎁 Zucchini recipe kit</li>" : ""}</ul>
     <div class="sub">📍 ${esc(o.address)}${o.landmark ? ", " + esc(o.landmark) : ""}${o.lat ? ` · <a target="_blank" rel="noopener" href="https://www.google.com/maps?q=${o.lat},${o.lng}">pin dekho</a>` : " · <i>pin nahi</i>"}${o.store_id ? `<br>🏪 ${esc((STORES.find(x => x.id === o.store_id) || {}).name || "Store #" + o.store_id)}${o.distance_km ? " · " + esc(o.distance_km) + " km" : ""}` : ""}<br>🕒 ${esc(o.slot)} · order ${dt(o.created_at)}${st.delivered ? " · delivered " + dt(st.delivered) : ""}${rider && o.status !== "out_for_delivery" ? " · 🛵 " + esc(rider.name) : ""}<br>
     📞 <a href="tel:+91${esc(o.phone)}">${esc(o.phone)}</a> · <a target="_blank" rel="noopener" href="https://wa.me/91${esc(o.phone)}?text=${encodeURIComponent("Namaste " + o.name + "! Annadata Fresh Mart: aapka order #" + o.id + " (" + fmt(o.total) + ") confirm hai. Delivery: " + o.slot)}">WhatsApp karo</a><br>
-    💰 ${o.pay_method === "cod" ? "Delivery par payment" : o.pay_method === "wallet" ? "Wallet se" : o.pay_method === "online" ? "Online (Razorpay)" : "UPI"} · items ${fmt(o.subtotal)} + delivery ${fmt(o.delivery_fee)} · ${o.paid ? "<b style='color:var(--leaf)'>PAID</b>" : "<b>Paisa baaki</b>"}${o.upi_ref ? " · UPI ref: <b>" + esc(o.upi_ref) + "</b>" : ""}${o.rzp_payment_id ? " · Razorpay: <b>" + esc(o.rzp_payment_id) + "</b>" : ""}</div>
+    💰 ${o.pay_method === "cod" ? "Delivery par payment" : o.pay_method === "wallet" ? "Wallet / inaam se (kuch lena nahi)" : o.pay_method === "online" ? "Online (Razorpay)" : "UPI"} · items ${fmt(o.subtotal)} + delivery ${fmt(o.delivery_fee)} · ${o.paid ? "<b style='color:var(--leaf)'>PAID</b>" : "<b>Paisa baaki</b>"}${o.upi_ref ? " · UPI ref: <b>" + esc(o.upi_ref) + "</b>" : ""}${o.rzp_payment_id ? " · Razorpay: <b>" + esc(o.rzp_payment_id) + "</b>" : ""}</div>${rewardBox(o)}
     <div class="row acts">${act}</div></div>`;
 }
 async function customers() {
@@ -315,6 +317,96 @@ async function saveP(i) {
   const d = opts.find(o => o.def) || opts[0];
   const { error } = await sb.from("products").update({ options: opts, price: d.price, mrp: d.mrp, active: $(`#ac_${i}`).checked }).eq("id", p.id);
   $(`#ok_${i}`).textContent = error ? "Error: " + error.message : "Saved ✓"; if (!error) PR[i].options = opts;
+}
+/* ---------- 🎁 Offers, home page & scratch cards ---------- */
+const THEME_L = { winter: "❄ Sardi", newyear: "✨ New Year", sankranti: "🪁 Makar Sankranti", holi: "🎨 Holi", diwali: "🪔 Diwali", summer: "☀ Garmi", farm: "🌱 Khet (normal)" };
+const COLOR_L = { orange: "Orange", gold: "Gold", green: "Green", pink: "Pink", blue: "Blue", purple: "Purple" };
+let HOME = null, SCR = null, ALLP = [];
+async function offers() {
+  const [{ data, error }, pr] = await Promise.all([sb.rpc("admin_scratch"), sb.from("products").select("id,name_en,options,active").order("sort")]);
+  if (error) return $("#body").innerHTML = `<p class="err">${esc(error.message)}</p>`;
+  ALLP = pr.data || []; SCR = data.settings || {}; HOME = data.home || {};
+  if (!Array.isArray(HOME.banners)) HOME.banners = HOME.banner ? [{ ...HOME.banner, theme: HOME.theme || "farm" }] : [];
+  if (!Array.isArray(HOME.offers)) HOME.offers = [];
+  const sum = data.summary || [], cards = data.cards || [];
+  const given = sum.reduce((a, x) => a + x.given, 0);
+  $("#body").innerHTML = `
+  <h3 class="sec">🎁 Scratch card offer</h3>
+  <div class="stats"><div class="stat"><b>${given}</b>Card diye (500 mein se)</div><div class="stat"><b>${500 - given}</b>Card baaki</div><div class="stat"><b>${sum.reduce((a, x) => a + x.scratched, 0)}</b>Scratch kiye</div></div>
+  <div class="card"><div class="row"><label><input type="checkbox" id="scAct" ${SCR.active ? "checked" : ""}> <b>Offer chalu hai</b></label>
+    <span>₹ <input type="number" id="scNeed" min="1" value="${esc(SCR.need ?? 500)}" style="width:90px"> ki sabzi</span>
+    <span><input type="number" id="scDays" min="1" value="${esc(SCR.days ?? 7)}" style="width:70px"> din mein</span>
+    <span>Shuru: <input type="date" id="scStart" value="${esc(String(SCR.start || "").slice(0, 10))}"></span>
+    <button class="btn s p" onclick="saveScr()">Save</button> <span id="scMsg" class="sub"></span></div>
+    <p class="sub" style="margin-top:6px">Card apne-aap random milta hai. Kisi ko pehle se nahi pata kaunsa card kisko jayega. 5 dabbe × 100 card, har dabbe mein ek bada inaam.</p></div>
+  <div class="tbl"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:8px">Gift</th><th>Kul</th><th>Diye</th><th>Scratch</th><th>Saaman diya</th></tr></thead><tbody>
+    ${sum.map(x => `<tr><td style="padding:8px">${esc(x.label)}</td><td style="text-align:center">${x.total}</td><td style="text-align:center">${x.given}</td><td style="text-align:center">${x.scratched}</td><td style="text-align:center">${["BAG"].includes(x.prize) ? x.fulfilled : "—"}</td></tr>`).join("")}</tbody></table></div>
+  <h3 class="sec">🏆 Winners (${cards.length})</h3>
+  ${cards.length ? cards.map(c => `<div class="card"><div class="row"><span class="b">Card #${c.card_no} · ${esc(c.label)}</span><span class="badge ${c.scratched_at ? "" : "w"}">${c.scratched_at ? "Scratch kiya" : "Abhi scratch nahi kiya"}</span></div>
+    <div class="sub">${esc(c.name || c.email || "—")} · 📞 ${c.phone ? `<a href="tel:+91${esc(c.phone)}">${esc(c.phone)}</a>` : "—"} · card mila ${c.assigned_at ? dt(c.assigned_at) : ""}${c.scratched_at ? " · scratch " + dt(c.scratched_at) : ""}</div>
+    ${c.prize === "BAG" && c.scratched_at ? `<div class="row acts">${c.fulfilled ? `<span class="badge">🛍️ Thaila de diya ✓</span> <button class="btn s" onclick="cardDone(${c.id},false)">Wapas: nahi diya</button>` : `<button class="btn s g" onclick="cardDone(${c.id},true)">🛍️ Thaila de diya</button>`}</div>` : ""}</div>`).join("") : `<p class="sub">Abhi kisi ko card nahi mila.</p>`}
+  <h3 class="sec">🏠 Home page: banner (tyohaar ke hisaab se apne-aap badlega)</h3>
+  <p class="sub">Jis banner ki "se" aur "tak" date mein aaj ka din aata hai, wahi dikhega. Bina date wala banner baaki dino ke liye hai.</p>
+  <div id="bnList"></div><button class="btn s" onclick="hmAdd('banner')">+ Naya banner</button>
+  <h3 class="sec">🛒 Home page: combo offers</h3>
+  <p class="sub">Combo ka daam sabzi ke aaj ke rate se apne-aap judta hai. Koi sabzi band ho to wo combo nahi dikhega.</p>
+  <div id="ofList"></div><button class="btn s" onclick="hmAdd('offer')">+ Naya combo</button>
+  <div class="card" style="position:sticky;bottom:10px;margin-top:14px;display:flex;gap:10px;align-items:center"><button class="btn p" onclick="saveHome()">💾 Home page save karo</button><a class="btn" href="./" target="_blank">Website dekho</a><span id="hmMsg" class="sub"></span></div>`;
+  hmRender();
+}
+const pOpt = (id, sel) => `<option value="">— sabzi —</option>` + ALLP.map(p => `<option value="${esc(p.id)}" ${p.id === sel ? "selected" : ""}>${esc(p.name_en)}${p.active ? "" : " (band)"}</option>`).join("");
+const oOpt = (id, sel) => ((ALLP.find(p => p.id === id) || {}).options || []).map(o => `<option value="${esc(o.k)}" ${o.k === sel ? "selected" : ""}>${esc(o.en)} · ₹${o.price}</option>`).join("");
+const inp = (k, v, ph, w) => `<input data-k="${k}" value="${esc(v ?? "")}" placeholder="${esc(ph)}" style="width:${w || "100%"};margin:3px 0">`;
+function hmRender() {
+  $("#bnList").innerHTML = HOME.banners.map((b, i) => `<div class="card"><div class="row"><span class="b">Banner ${i + 1}</span><button class="btn s r" onclick="hmDel('banners',${i})">Hatao</button></div>
+    <div class="row" style="justify-content:flex-start;margin:6px 0"><select data-k="banners.${i}.theme">${Object.entries(THEME_L).map(([k, l]) => `<option value="${k}" ${b.theme === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+      <span>Se <input type="date" data-k="banners.${i}.from" value="${esc(b.from || "")}"></span><span>Tak <input type="date" data-k="banners.${i}.to" value="${esc(b.to || "")}"></span></div>
+    <div class="two">${inp(`banners.${i}.en_title`, b.en_title, "Title (English)")}${inp(`banners.${i}.hi_title`, b.hi_title, "Title (हिंदी)")}${inp(`banners.${i}.en_sub`, b.en_sub, "Line (English)")}${inp(`banners.${i}.hi_sub`, b.hi_sub, "Line (हिंदी)")}${inp(`banners.${i}.en_cta`, b.en_cta, "Button (English), jaise Shop now")}${inp(`banners.${i}.hi_cta`, b.hi_cta, "Button (हिंदी)")}</div>
+    <div class="row" style="justify-content:flex-start;margin-top:4px"><span class="sub">Photo:</span>${[0, 1, 2].map(j => `<select data-k="banners.${i}.pics.${j}">${pOpt(null, (b.pics || [])[j])}</select>`).join("")}</div></div>`).join("") || `<p class="sub">Koi banner nahi.</p>`;
+  $("#ofList").innerHTML = HOME.offers.map((o, i) => `<div class="card"><div class="row"><span class="b">Combo ${i + 1}</span><span><select data-k="offers.${i}.color">${Object.entries(COLOR_L).map(([k, l]) => `<option value="${k}" ${o.color === k ? "selected" : ""}>${l}</option>`).join("")}</select> <button class="btn s r" onclick="hmDel('offers',${i})">Hatao</button></span></div>
+    <div class="two">${inp(`offers.${i}.en`, o.en, "Naam (English)")}${inp(`offers.${i}.hi`, o.hi, "Naam (हिंदी)")}${inp(`offers.${i}.en_sub`, o.en_sub, "Line (English)")}${inp(`offers.${i}.hi_sub`, o.hi_sub, "Line (हिंदी)")}</div>
+    ${(o.items || []).map((it, j) => `<div class="slab"><select data-k="offers.${i}.items.${j}.id" onchange="hmSync();HOME.offers[${i}].items[${j}].opt='';hmRender()">${pOpt(null, it.id)}</select><select data-k="offers.${i}.items.${j}.opt">${oOpt(it.id, it.opt)}</select> × <input type="number" min="1" max="20" data-k="offers.${i}.items.${j}.qty" value="${esc(it.qty || 1)}" style="width:60px"><button class="btn s r" onclick="hmSync();HOME.offers[${i}].items.splice(${j},1);hmRender()">✕</button></div>`).join("")}
+    <button class="btn s" onclick="hmSync();(HOME.offers[${i}].items=HOME.offers[${i}].items||[]).push({id:'',opt:'',qty:1});hmRender()">+ Sabzi jodo</button></div>`).join("") || `<p class="sub">Koi combo nahi.</p>`;
+}
+function hmSync() {
+  document.querySelectorAll("#bnList [data-k], #ofList [data-k]").forEach(el => {
+    const path = el.dataset.k.split("."); let o = HOME;
+    for (let i = 0; i < path.length - 1; i++) { const k = /^\d+$/.test(path[i + 1]) ? [] : {}; if (o[path[i]] == null) o[path[i]] = k; o = o[path[i]]; }
+    const last = path[path.length - 1]; o[last] = el.type === "number" ? (parseInt(el.value) || 1) : el.value.trim();
+  });
+}
+function hmAdd(kind) { hmSync(); if (kind === "banner") HOME.banners.push({ theme: "farm", en_title: "", hi_title: "", en_sub: "", hi_sub: "", en_cta: "Shop now", hi_cta: "अभी खरीदें", pics: [] }); else HOME.offers.push({ en: "", hi: "", en_sub: "", hi_sub: "", color: "orange", items: [{ id: "", opt: "", qty: 1 }] }); hmRender(); }
+function hmDel(list, i) { if (!confirm("Hatana hai?")) return; hmSync(); HOME[list].splice(i, 1); hmRender(); }
+async function saveHome() {
+  hmSync();
+  const clean = { ...HOME };
+  delete clean.banner; delete clean.theme;
+  clean.banners = HOME.banners.map(b => ({ ...b, pics: (b.pics || []).filter(Boolean), from: b.from || undefined, to: b.to || undefined })).filter(b => b.en_title || b.hi_title);
+  clean.offers = HOME.offers.map(o => ({ ...o, items: (o.items || []).filter(it => it.id && it.opt).map(it => ({ id: it.id, opt: it.opt, qty: Math.max(1, +it.qty || 1) })) })).filter(o => (o.en || o.hi) && o.items.length);
+  if (clean.banners.some(b => (b.from && !b.to) || (!b.from && b.to))) return $("#hmMsg").textContent = "Date wale banner mein 'se' aur 'tak' dono daalo";
+  const { error } = await sb.rpc("admin_save_setting", { p_key: "home", p_value: clean });
+  $("#hmMsg").textContent = error ? "Error: " + error.message : "Saved ✓ Website pe 1 minute mein dikhega";
+  if (!error) { HOME = clean; if (!HOME.banners.length) HOME.banners = []; hmRender(); }
+}
+async function saveScr() {
+  const st = $("#scStart").value;
+  const v = { ...SCR, active: $("#scAct").checked, need: Math.max(1, parseInt($("#scNeed").value) || 500), days: Math.max(1, parseInt($("#scDays").value) || 7), start: st ? st + "T00:00:00+05:30" : SCR.start };
+  const { error } = await sb.rpc("admin_save_setting", { p_key: "scratch", p_value: v });
+  $("#scMsg").textContent = error ? "Error: " + error.message : "Saved ✓"; if (!error) SCR = v;
+}
+async function cardDone(id, on) { const { error } = await sb.rpc("admin_card_fulfilled", { p_id: id, p_done: on }); if (error) alert(error.message); if (tab === "offers") offers(); else orders(); }
+/* winner info on orders */
+let REW = {};
+function rewardBox(o) {
+  const r = REW[o.user_id], due = o.total - (o.wallet_used || 0) - (o.prize_used || 0);
+  const pay = (o.wallet_used || o.prize_used) ? `<div class="sub" style="margin-top:4px">💳 Is order mein: ${o.prize_used ? `inaam credit <b>${fmt(o.prize_used)}</b> · ` : ""}${o.wallet_used ? `wallet <b>${fmt(o.wallet_used)}</b> · ` : ""}${o.pay_method === "cod" ? "delivery par lena hai" : "baaki"} <b>${fmt(due)}</b></div>` : "";
+  if (!r) return pay;
+  const lines = [];
+  if (r.wallet_left || ["W500", "W100"].includes(r.prize)) lines.push(`Wallet mein abhi bacha: <b>${fmt(r.wallet_left)}</b>`);
+  if (r.credit_total) lines.push(`Free-sabzi credit bacha: <b>${fmt(r.credit_left)}</b> (kul ${fmt(r.credit_total)})`);
+  if (r.dhaniya_until) lines.push(`🌿 <b>Dhaniya-mirchi FREE do</b> (${dt(r.dhaniya_until)} tak)`);
+  if (r.bag_pending) lines.push(`🛍️ <b>Thaila dena hai</b> <button class="btn s g" onclick="cardDone(${r.card_id},true)">De diya</button>`);
+  return `<div style="margin-top:8px;padding:10px 12px;border-radius:12px;background:linear-gradient(110deg,#f5ecff,#fff3f8);border:1px solid #e8d6f5"><b style="color:#3b1d6e">🏆 WINNER – Card #${r.card_no} – ${esc(r.label)}</b>${pay}${lines.length ? `<div class="sub">${lines.join(" · ")}</div>` : ""}</div>`;
 }
 sb.auth.onAuthStateChange((e) => { if (e === "SIGNED_IN") setTimeout(start, 0); });
 start();

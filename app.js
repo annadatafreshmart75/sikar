@@ -94,7 +94,8 @@ function applyLang() {
   $$("[data-ph]").forEach(el => { el.placeholder = t(el.dataset.ph); });
   $$(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === S.lang)));
   $("#nextSlot").textContent = new Date().getHours() < C.eveningCutoffHour ? t("nextToday") : t("nextTomorrow");
-  renderFaq(); renderCats(); renderGrid(); renderCartUI(); renderHarvest(); renderSocial();
+  renderFaq(); renderCats(); renderGrid(); renderCartUI(); renderHarvest(); renderSocial(); renderHomeTop();
+  if ($("#offerSheet").classList.contains("open")) openOfferInfo();
   if ($("#cartDrawer").classList.contains("open")) renderDrawer();
   if ($("#accDrawer").classList.contains("open")) renderAccount();
   if ($("#loginModal").classList.contains("open")) renderLogin();
@@ -119,7 +120,7 @@ async function loadProducts() {
   let dropped = false;
   for (const key of Object.keys(S.cart)) if (!lineInfo(key)) { delete S.cart[key]; dropped = true; }
   if (dropped) saveCart();
-  renderCats(); renderGrid(); renderCartUI(); renderHarvest(); initStage();
+  renderCats(); renderGrid(); renderCartUI(); renderHarvest(); initStage(); renderHomeTop();
   if (/^#[pr]\//.test(location.hash)) routeHash();
 }
 function lineInfo(key) {
@@ -229,6 +230,7 @@ function setQty(key, q) {
   if ($("#cartDrawer").classList.contains("open") && S.view === "cart") renderDrawer();
   if (q > before) { const bar = $("#mbar"); bar.classList.remove("bump"); void bar.offsetWidth; bar.classList.add("bump"); const im = $(`.pc[data-pid="${info.p.id}"] .pim`); if (im) im.classList.add("added"); }
   if (!before && q) { toast(t("added")); track("add_cart", info.p.name_en); }
+  renderOffers();
 }
 const freeLeft = () => S.session ? (S.freeLeft ?? C.freeFirstOrders) : C.freeFirstOrders;
 function deliveryHint(sub) {
@@ -291,6 +293,7 @@ function closeLayer(el) {
   el.classList.remove("open"); el.setAttribute("aria-hidden", "true");
   layers.splice(layers.indexOf(el), 1);
   if (el.id === "cartDrawer" && S.view === "done") S.view = "cart";
+  if (el.id === "scratchModal" && S.session) refreshRewardsQuiet();
   if (!layers.length) { $("#ov").classList.remove("open"); document.body.classList.remove("lock"); }
   renderCartUI();
 }
@@ -312,6 +315,9 @@ function renderDrawer() {
     <div class="row"><span>${t("itemsTotal")}</span><span class="num">${tt.mrp > tt.sub ? `<s style="color:#8A938B">${fmt(tt.mrp)}</s> ` : ""}<b>${fmt(tt.sub)}</b></span></div>
     <div class="row"><span>${t("deliveryFee")}<small id="billKm" style="display:block;color:var(--ink-2);font-size:12.5px"></small></span><b class="num" id="billFee">${tt.fee ? fmt(tt.fee) : `<span class="save">${t("free")}</span>`}</b></div>
     <div class="row tot"><span>${t("grandTotal")}</span><span class="num" id="billTotal">${fmt(tt.total)}</span></div>
+    <div class="row" id="billPrizeR" hidden><span>🏆 ${t("prizeLine")}</span><b class="num save" id="billPrize"></b></div>
+    <div class="row" id="billWalletR" hidden><span>${t("walletLine")}</span><b class="num save" id="billWallet"></b></div>
+    <div class="row tot" id="billDueR" hidden><span>${t("toPay")}</span><span class="num" id="billDue"></span></div>
     ${tt.mrp > tt.sub ? `<div class="row"><span class="save">${t("youSave")}</span><span class="save num">${fmt(tt.mrp - tt.sub)}</span></div>` : ""}</div>`;
   const fpct = freeLeft() > 0 ? 100 : Math.min(100, Math.round(tt.sub * 100 / C.freeDeliveryAbove));
   const hint = `<div class="hint"><svg class="i"><use href="#truck"/></svg><span style="flex:1">${deliveryHint(tt.sub)}<span class="hprog"><i style="width:${fpct}%"></i></span></span></div>`;
@@ -336,7 +342,10 @@ function renderDrawer() {
   if (C.upiId) payOpts.push(`<label class="opt"><input type="radio" name="pay" value="upi"><span><b>${t("payUpi")}</b><small>${t("payUpiS")}</small></span></label>`);
   if (C.razorpay) payOpts.push(`<label class="opt"><input type="radio" name="pay" value="online" checked><span><b>${t("payOnline")} <span class="paytag">${t("payOnlineTag")}</span></b><small>${t("payOnlineS")}</small><span class="payicons"><span>UPI</span><span>PhonePe</span><span>GPay</span><span>Paytm</span><span>${t("payCards")}</span><span>${t("payNetbank")}</span></span></span></label>`);
   payOpts.push(`<label class="opt"><input type="radio" name="pay" value="cod" ${C.razorpay ? "" : "checked"}><span><b>${t("payCod")}</b><small>${t("payCodS")}</small></span></label>`);
-  payOpts.push(`<label class="opt${bal < tt.total ? " dis" : ""}"><input type="radio" name="pay" value="wallet" ${bal < tt.total ? "disabled" : ""}><span><b>${t("payWallet")}</b><small>${bal < tt.total ? t("payWalletLow", { n: bal.toLocaleString("en-IN") }) : t("payWalletS", { n: bal.toLocaleString("en-IN") })}</small></span></label>`);
+  const dd = deductions(tt), useW = store.get("af_usew", true);
+  const rwBox = dd.bal > 0 || dd.credit > 0 ? `<div class="box co-rw"><h5>${t("rwTitle")}</h5>
+      ${dd.credit > 0 ? `<div class="row mini"><span>🏆 ${t("prizeApplied")}</span><b class="num save">−${fmt(dd.prize)}</b></div>` : ""}
+      ${dd.bal > 0 ? `<label class="chk"><input type="checkbox" id="useWallet" ${useW ? "checked" : ""}> ${t("useWallet", { n: fmt(dd.bal) })}</label>` : ""}</div>` : "";
   body.innerHTML = `<form id="coForm" novalidate>
     <div class="box"><h5>${t("deliverTo")}</h5>
       <div class="f" id="fName"><label for="cName">${t("name")}</label><input id="cName" autocomplete="name" value="${esc(pr.full_name || saved.name || "")}"><span class="err"></span></div>
@@ -348,10 +357,11 @@ function renderDrawer() {
         <div id="pinMap" class="pinmap" hidden></div><small id="pinMsg">${S.pin ? t("pinHelp") : t("pinWhy")}</small><span class="err" id="pinErr"></span></div>
     </div>
     <div class="box"><h5>${t("slot")}</h5><div class="opts">${slots.map((s, i) => `<label class="opt"><input type="radio" name="slot" value="${esc(s.v)}" ${i === 0 ? "checked" : ""}><span><b>${esc(s.l)}</b><small>${esc(s.v)}</small></span></label>`).join("")}</div></div>
-    <div class="box"><h5>${t("pay")}</h5><div class="opts">${payOpts.join("")}</div></div>
+    ${rwBox}<div class="box" id="payBox" ${dd.due <= 0 ? "hidden" : ""}><h5>${t("pay")}</h5><div class="opts">${payOpts.join("")}</div></div>
     ${bill}</form>`;
   foot.innerHTML = `<button class="btn btn-g btn-block" type="button" id="placeBtn">${placeLabel(tt.total)}</button><p class="msg err" id="placeErr" hidden></p>${C.razorpay ? `<p class="rzpnote" id="rzpNote">🔒 ${t("payRzpSecure")}</p>` : ""}`;
   if (S.pin) showPinMap(); else refreshQuote();
+  updateBill();
 }
 
 /* ---------------- delivery location pin ---------------- */
@@ -397,6 +407,14 @@ function updateBill() {
   const tt = totals(), btn = $("#placeBtn");
   const f = $("#billFee"); if (f) f.innerHTML = tt.fee ? fmt(tt.fee) : `<span class="save">${t("free")}</span>`;
   const tot = $("#billTotal"); if (tot) tot.textContent = fmt(tt.total);
+  if (S.view === "checkout" && $("#billDueR")) {
+    const dd = deductions(tt), show = dd.prize > 0 || dd.wallet > 0;
+    $("#billPrizeR").hidden = !dd.prize; $("#billPrize").textContent = "−" + fmt(dd.prize);
+    $("#billWalletR").hidden = !dd.wallet; $("#billWallet").textContent = "−" + fmt(dd.wallet);
+    $("#billDueR").hidden = !show; $("#billDue").textContent = fmt(dd.due);
+    const pb = $("#payBox"); if (pb) pb.hidden = dd.due <= 0;
+    const rn = $("#rzpNote"); if (rn) rn.hidden = dd.due <= 0;
+  }
   const k = $("#billKm"); if (k) k.textContent = S.quote && S.quote.km != null && S.view === "checkout" ? t("distKm", { n: S.quote.km, s: S.quote.store || "" }) : "";
   const oa = !!(S.quote && S.quote.out_of_area);
   if (btn && !placing) { btn.textContent = placeLabel(tt.total); btn.disabled = oa; }
@@ -448,22 +466,24 @@ async function placeOrder() {
   if (!S.session) { S.afterLogin = "checkout"; return openLogin(); }
   if (!S.pin) { $("#pinErr").textContent = t("pinNeed"); $("#pinBox").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
   if (S.quote && S.quote.out_of_area) { $("#pinMsg").textContent = t("outArea"); return; }
-  const slot = $("input[name=slot]:checked").value, pay = $("input[name=pay]:checked")?.value || "cod";
+  const slot = $("input[name=slot]:checked").value, useWallet = !!$("#useWallet")?.checked;
+  let pay = $("input[name=pay]:checked")?.value || "cod"; if (pay === "wallet") pay = "cod";
   const items = Object.entries(S.cart).map(([key, qty]) => { const [id, opt] = key.split("|"); return { id, opt, qty }; });
   let ref = ss.get("af_order_ref"); if (!ref) { ref = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2)); ss.set("af_order_ref", ref); }
   const btn = $("#placeBtn"), errEl = $("#placeErr");
   placing = true; btn.disabled = true; btn.innerHTML = `<span class="spin"></span>${t("placing")}`; errEl.hidden = true;
   try {
-    const { data, error } = await sb.rpc("place_order", { p_items: items, p_slot: slot, p_pay: pay, p_name: name, p_phone: phone, p_address: address, p_landmark: landmark, p_client_ref: ref, p_lat: S.pin[0], p_lng: S.pin[1] });
+    const { data, error } = await sb.rpc("place_order", { p_items: items, p_slot: slot, p_pay: pay, p_name: name, p_phone: phone, p_address: address, p_landmark: landmark, p_client_ref: ref, p_lat: S.pin[0], p_lng: S.pin[1], p_use_wallet: useWallet });
     if (error) throw error;
     ss.del("af_order_ref");
-    S.lastOrder = { ...data, name, phone, address, slot, pay, payLabel: pay };
+    pay = data.pay || pay;
+    S.lastOrder = { ...data, due: data.due ?? data.total, name, phone, address, slot, pay, payLabel: pay };
     if (typeof data.free_left === "number") S.freeLeft = data.free_left;
     S.cart = {}; saveCart();
     if (S.profile) { S.profile.balance = data.balance ?? S.profile.balance; Object.assign(S.profile, { full_name: name, phone, address, landmark }); }
     S.accData = null;
     track("order");
-    S.view = "done"; renderDrawer(); renderGrid(); renderCartUI();
+    S.view = "done"; renderDrawer(); renderGrid(); renderCartUI(); renderOffers(); loadRewards();
     if (pay === "online") startOnlinePay(S.lastOrder);
   } catch (e) {
     const m = String(e?.message || "");
@@ -480,28 +500,33 @@ async function placeOrder() {
 }
 function renderDone() {
   const o = S.lastOrder; if (!o) { S.view = "cart"; return renderDrawer(); }
-  const online = o.pay === "online", due = online && !o.paid;
+  const online = o.pay === "online", due = online && !o.paid, amt = o.due ?? o.total;
   $("#cartTitle").textContent = due ? t("payPendingTitle") : t("orderPlaced");
   const upi = o.pay === "upi" && C.upiId && !o.upiDone;
   const upiLink = `upi://pay?pa=${encodeURIComponent(C.upiId)}&pn=${encodeURIComponent(C.upiName)}&am=${o.total}&cu=INR&tn=${encodeURIComponent("Annadata order " + o.id)}`;
   $("#cartBody").innerHTML = (due ? `<div class="done"><div class="tick wait">₹</div><h4>${t("payPendingTitle")}</h4>
-    <p><b>${t("orderNo", { n: o.id })}</b> · <span class="num">${fmt(o.total)}</span><br>${t("payPendingSub")}</p></div>
-    <div class="box"><button class="btn btn-g btn-block" type="button" id="payNowBtn" data-pay-order="${o.id}">${t("payNowBtn", { n: o.total.toLocaleString("en-IN") })}</button>
+    <p><b>${t("orderNo", { n: o.id })}</b> · <span class="num">${fmt(amt)}</span><br>${t("payPendingSub")}</p></div>
+    <div class="box"><button class="btn btn-g btn-block" type="button" id="payNowBtn" data-pay-order="${o.id}">${t("payNowBtn", { n: amt.toLocaleString("en-IN") })}</button>
       <button class="btn btn-w btn-block" type="button" id="toCodBtn" style="margin-top:8px">${t("payCodInstead")}</button><p class="msg err" id="payErr" hidden></p></div>`
     : `<div class="done"><div class="tick"><svg class="i"><use href="#check"/></svg></div><h4>${t("orderPlaced")}</h4>
-    <p><b>${t("orderNo", { n: o.id })}</b> · <span class="num">${fmt(o.total)}</span><br>${esc(t("orderPlacedSub", { slot: o.slot }))}</p>${online ? `<p class="paidok">✓ ${t("paidOk", { n: o.total.toLocaleString("en-IN") })}</p>` : ""}</div>`) + `
+    <p><b>${t("orderNo", { n: o.id })}</b> · <span class="num">${fmt(o.total)}</span><br>${esc(t("orderPlacedSub", { slot: o.slot }))}</p>${online ? `<p class="paidok">✓ ${t("paidOk", { n: amt.toLocaleString("en-IN") })}</p>` : ""}</div>`) + `
     ${upi ? `<div class="box"><h5>${t("upiPayTitle")}</h5><a class="btn btn-g btn-block" href="${upiLink}">${t("upiPayBtn", { n: o.total })}</a>
       <div class="f" style="margin-top:12px" id="fRef"><label for="upiRef">${t("upiRef")}</label><input id="upiRef" inputmode="numeric" maxlength="22"><span class="err"></span></div>
       <button class="btn btn-o btn-block" type="button" id="upiRefBtn">${t("upiRefBtn")}</button></div>` : ""}
     <div class="box">${o.items.map(i => `<div class="row"><span>${esc(i.name)} (${esc(i.opt)}) × ${i.qty}</span><b class="num">${fmt(i.price * i.qty)}</b></div>`).join("")}
-      <div class="row tot"><span>${t("grandTotal")}</span><span class="num">${fmt(o.total)}</span></div></div>`;
+      <div class="row tot"><span>${t("grandTotal")}</span><span class="num">${fmt(o.total)}</span></div>
+      ${o.prize_used ? `<div class="row"><span>🏆 ${t("prizeLine")}</span><b class="num save">−${fmt(o.prize_used)}</b></div>` : ""}
+      ${o.wallet_used ? `<div class="row"><span>${t("walletLine")}</span><b class="num save">−${fmt(o.wallet_used)}</b></div>` : ""}
+      ${o.prize_used || o.wallet_used ? `<div class="row tot"><span>${amt > 0 ? t("toPay") : t("paidByRw")}</span><span class="num">${fmt(amt)}</span></div>` : ""}</div>`;
   $("#cartFoot").innerHTML = `<a class="btn btn-p btn-block" href="${wa(waOrderText(o))}" target="_blank" rel="noopener"><svg class="i"><use href="#wa"/></svg>${t("sendWa")}</a>
     <p class="msg"><button class="linkbtn" type="button" data-close data-goto-shop>${t("continueShop")}</button> · <button class="linkbtn" type="button" data-open-orders>${t("viewOrders")}</button></p>`;
 }
 /* ---------------- Razorpay online payment ---------------- */
 function placeLabel(total) {
+  const tt = totals(), due = S.view === "checkout" ? deductions(tt).due : (total ?? tt.total);
+  if (S.view === "checkout" && tt.total && due <= 0) return t("placeFree");
   const pay = $("input[name=pay]:checked")?.value;
-  return t(pay === "online" ? "payAndPlace" : "placeOrder", { n: Number(total || 0).toLocaleString("en-IN") });
+  return t(pay === "online" ? "payAndPlace" : "placeOrder", { n: Number(due || 0).toLocaleString("en-IN") });
 }
 let rzpLoad = null;
 function loadRazorpay() {
@@ -515,7 +540,7 @@ function loadRazorpay() {
 let paying = false;
 function payBusy(on) {
   paying = on;
-  const b = $("#payNowBtn"); if (b) { b.disabled = on; b.innerHTML = on ? `<span class="spin"></span>${t("payOpening")}` : t("payNowBtn", { n: (S.lastOrder?.total || 0).toLocaleString("en-IN") }); }
+  const b = $("#payNowBtn"); if (b) { b.disabled = on; b.innerHTML = on ? `<span class="spin"></span>${t("payOpening")}` : t("payNowBtn", { n: (S.lastOrder?.due ?? S.lastOrder?.total ?? 0).toLocaleString("en-IN") }); }
 }
 function payError(msg) {
   const el = $("#payErr"); if (el) { el.textContent = msg; el.hidden = false; } else toast(msg);
@@ -563,7 +588,7 @@ async function startOnlinePay(o) {
 }
 function afterPaid(o) {
   paying = false; S.accData = null; track("paid");
-  toast(t("paidOk", { n: o.total.toLocaleString("en-IN") }));
+  toast(t("paidOk", { n: (o.due ?? o.total).toLocaleString("en-IN") }));
   if (S.lastOrder && S.lastOrder.id === o.id) { S.lastOrder.paid = true; if (layers.includes($("#cartDrawer"))) { S.view = "done"; renderDone(); } }
   if (layers.includes($("#accDrawer"))) loadAccount(true);
 }
@@ -667,6 +692,7 @@ async function onSignedIn(session) {
   S.session = session;
   await loadProfile();
   await loadFreeLeft();
+  loadRewards();
   S.loginStep = "start";
   if ($("#loginModal").classList.contains("open")) closeLayer($("#loginModal"));
   if (first) toast(t("welcome", { n: (S.profile?.full_name || session.user.email || "").split(" ")[0].split("@")[0] }));
@@ -679,7 +705,7 @@ async function onSignedIn(session) {
 }
 async function logout() {
   try { await sb.auth.signOut({ scope: "local" }); } catch {}
-  S.session = null; S.profile = null; S.accData = null; $("#accDot").hidden = true;
+  S.session = null; S.profile = null; S.accData = null; S.rw = null; renderScratchStrip(); $("#accDot").hidden = true;
   closeLayer($("#accDrawer")); toast(t("loggedOut"));
 }
 
@@ -697,7 +723,7 @@ async function loadAccount(force) {
   try {
     if (S.profileErr) await loadProfile();
     const [o, w, m] = await Promise.all([
-      withRetry(() => sb.from("orders").select("id,items,total,pay_method,status,paid,slot,created_at,status_times").eq("user_id", uid).order("created_at", { ascending: false }).limit(30), 2),
+      withRetry(() => sb.from("orders").select("id,items,total,wallet_used,prize_used,pay_method,status,paid,slot,created_at,status_times").eq("user_id", uid).order("created_at", { ascending: false }).limit(30), 2),
       withRetry(() => sb.from("wallet_txns").select("amount,kind,note,created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(30), 2),
       withRetry(() => sb.from("membership_requests").select("plan,amount,credit,status,created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(10), 2)
     ]);
@@ -712,7 +738,7 @@ function renderAccount() {
   if (!S.session) { b.innerHTML = `<div class="empty"><svg class="i"><use href="#user"/></svg><p>${t("loginSub")}</p><button class="btn btn-p" type="button" data-login style="margin-top:14px">${t("loginTitle")}</button></div>`; return; }
   const p = S.profile || {}, nm = p.full_name || (p.email || "").split("@")[0];
   const head = `<div class="acc-hd"><span class="avatar">${esc((nm || "A")[0].toUpperCase())}</span><div><b>${esc(nm)}</b><small>${esc(p.email || S.session.user.email || "")}</small></div></div>
-    <div class="bal"><div><small>${t("balance")}</small><b class="num">${fmt(p.balance || 0)}</b></div><button class="btn btn-g" style="min-height:42px;padding:0 16px;font-size:15px" type="button" data-mem-start>${t("memBtn")}</button></div>
+    <div class="bal"><div><small>${t("balance")}</small><b class="num">${fmt(S.rw ? S.rw.wallet : p.balance || 0)}</b></div><button class="btn btn-g" style="min-height:42px;padding:0 16px;font-size:15px" type="button" data-mem-start>${t("memBtn")}</button></div>
     <div class="tabs" role="tablist">${["orders", "wallet", "profile"].map(k => `<button type="button" role="tab" data-tab="${k}" aria-selected="${S.accTab === k}">${t("tab" + k[0].toUpperCase() + k.slice(1))}</button>`).join("")}</div>`;
   let body = "";
   if (S.memPlan) body = memberHTML();
@@ -727,14 +753,24 @@ function renderAccount() {
   else if (S.accErr && !S.accData) body = `<div class="empty"><p>${t("loadErr")}</p><button class="btn btn-o" type="button" id="accRetry" style="margin-top:12px">${t("retry")}</button></div>`;
   else if (S.accTab === "orders") {
     const os = S.accData?.orders || [];
+    S.revFor = (os.find(x => x.status === "delivered") || {}).id;
     body = os.length ? os.map(orderCard).join("")
       : `<div class="empty"><svg class="i"><use href="#bag"/></svg><p>${t("noOrders")}</p></div>`;
   } else {
     const tx = S.accData?.txns || [], rq = S.accData?.reqs || [];
-    body = (rq.length ? `<div class="box">${rq.map(r => `<div class="tx"><span>${r.plan === "parivar" ? "Parivar" : "Saathi"} · ${fmt(r.amount)}</span><span class="chip ${r.status === "approved" ? "ok" : r.status === "rejected" ? "no" : "wait"}">${esc(r.status)}</span></div>`).join("")}</div>` : "") +
+    body = rewardsHTML() + (rq.length ? `<div class="box">${rq.map(r => `<div class="tx"><span>${r.plan === "parivar" ? "Parivar" : "Saathi"} · ${fmt(r.amount)}</span><span class="chip ${r.status === "approved" ? "ok" : r.status === "rejected" ? "no" : "wait"}">${esc(r.status)}</span></div>`).join("")}</div>` : "") +
       (tx.length ? `<div class="box">${tx.map(x => `<div class="tx"><span>${esc(x.note || x.kind)}<br><small style="color:var(--ink-3)">${dt(x.created_at)}</small></span><span class="num ${x.amount > 0 ? "pos" : ""}">${x.amount > 0 ? "+" : "−"}${fmt(Math.abs(x.amount))}</span></div>`).join("")}</div>` : `<div class="empty"><svg class="i"><use href="#wallet"/></svg><p>${t("noTx")}</p></div>`);
   }
   b.innerHTML = head + body;
+}
+function rewardsHTML() {
+  const rw = S.rw; if (!rw) return "";
+  const c = rw.card, cr = rw.credits || [];
+  let h = "";
+  if (c) h += `<div class="tx"><span>${c.scratched ? `${PRIZE_EMOJI[c.prize] || "🏆"} <b>${esc(c["label_" + S.lang] || c.label_en)}</b><br><small style="color:var(--ink-3)">${t("scCardNo", { n: c.card_no })} · ${prizeNote(c.prize)}</small>` : `🎁 <b>${t("scReady")}</b>`}</span>${c.scratched ? `<button class="btn btn-w" type="button" data-scr-share style="min-height:38px;padding:0 12px;font-size:14px">📤</button>` : `<button class="btn btn-g" type="button" data-scr-open style="min-height:38px;padding:0 12px;font-size:14px">${t("scBtn")}</button>`}</div>`;
+  for (const x of cr) h += `<div class="tx"><span>${esc(x.label)}<br><small style="color:var(--ink-3)">${t("crValid", { a: dt(x.valid_from), b: dt(x.valid_to) })}${x.min_order ? " · " + t("crMin", { n: x.min_order }) : ""}</small></span><span class="num pos">${fmt(x.remaining)}</span></div>`;
+  if (!h && rw.active && rw.window_open && !rw.phone_used) h = `<div class="tx"><span>🎁 ${t("scProg", { p: rw.progress.toLocaleString("en-IN"), n: rw.need.toLocaleString("en-IN"), d: daysLeft(rw.deadline) })}</span></div>`;
+  return h ? `<div class="rw"><h5 style="margin-bottom:6px">${t("rwMine")}</h5>${h}</div>` : "";
 }
 function orderCard(o) {
   const steps = ["placed", "confirmed", "out_for_delivery", "delivered"];
@@ -742,13 +778,14 @@ function orderCard(o) {
   const st = o.status_times || {};
   const when = st.delivered ? t("deliveredOn", { d: dt(st.delivered) }) : t("deliveryOn", { s: o.slot || "" });
   const track = o.status === "cancelled" ? "" : `<div class="trk"><span class="bar" style="width:${Math.max(0, cur) * 25.3}%"></span>${steps.map((k, i) => `<div class="st ${i < cur || (i === cur && k === "delivered") ? "done" : i === cur ? "now" : ""}"><i>${i < cur || (i === cur && k === "delivered") ? "✓" : ""}</i>${t("tr" + (i + 1))}</div>`).join("")}</div>`;
-  const due = o.status === "awaiting_payment" && o.pay_method === "online" && !o.paid;
+  const due = o.status === "awaiting_payment" && o.pay_method === "online" && !o.paid, amt = o.total - (o.wallet_used || 0) - (o.prize_used || 0);
   const msg = (o.status !== "delivered" ? `<div class="msgline">${due ? t("m_awaiting_online") : t("m_" + o.status)}</div>` : "") +
-    (due ? `<button class="btn btn-g btn-block" type="button" data-paynow="${o.id}" data-amt="${o.total}" style="margin-top:10px">${t("payNowBtn", { n: Number(o.total).toLocaleString("en-IN") })}</button><button class="linkbtn" type="button" data-tocod="${o.id}" style="margin-top:6px;font-size:14px">${t("payCodInstead")}</button>` : "") + (o.status === "out_for_delivery" ? `<button class="btn btn-g btn-block" type="button" data-track="${o.id}" style="margin-top:10px">${t("trackLive")}</button>` : "");
+    (due ? `<button class="btn btn-g btn-block" type="button" data-paynow="${o.id}" data-amt="${amt}" style="margin-top:10px">${t("payNowBtn", { n: Number(amt).toLocaleString("en-IN") })}</button><button class="linkbtn" type="button" data-tocod="${o.id}" style="margin-top:6px;font-size:14px">${t("payCodInstead")}</button>` : "") + (o.status === "out_for_delivery" ? `<button class="btn btn-g btn-block" type="button" data-track="${o.id}" style="margin-top:10px">${t("trackLive")}</button>` : "");
   const rep = S.reportFor === o.id ? `<div class="f" style="margin-top:10px"><textarea id="repText" rows="3" placeholder="${esc(t("reportPh"))}"></textarea><span class="err" id="repErr"></span></div><button class="btn btn-p btn-block" type="button" data-rep-send="${o.id}">${t("reportSend")}</button>`
     : `<p style="margin-top:8px"><button class="linkbtn" type="button" data-rep="${o.id}" style="font-size:14px">${t("report")}</button></p>`;
+  const rev = C.googleReviewUrl && o.id === S.revFor ? `<div class="rev">⭐ ${t("revAsk")} <a href="${esc(C.googleReviewUrl)}" target="_blank" rel="noopener">${t("revBtn")}</a></div>` : "";
   return `<div class="ord"><div class="t"><b>#${o.id} · <span class="num">${fmt(o.total)}</span></b><span class="chip ${chipCls(o.status)}">${t("st_" + o.status)}${o.status === "delivered" ? " ✓" : ""}</span></div>
-    <p>${esc((o.items || []).map(i => `${i.name}${i.opt ? " (" + i.opt + ")" : ""} × ${i.qty}`).join(", "))}</p><p>${esc(when)}</p>${track}${msg}${rep}</div>`;
+    <p>${esc((o.items || []).map(i => `${i.name}${i.opt ? " (" + i.opt + ")" : ""} × ${i.qty}`).join(", "))}</p><p>${esc(when)}</p>${track}${msg}${rev}${rep}</div>`;
 }
 async function sendReport(id) {
   const v = ($("#repText")?.value || "").trim();
@@ -941,6 +978,266 @@ function splitHero() {
   [...h.childNodes].forEach(wrap); h.classList.add("split");
 }
 
+/* ---------------- home top: festival banner, category chips, combo offers ---------------- */
+const THEMES = {
+  winter: { fx: ["❄", "❅", "❆"], tag: { en: "❄ Winter special", hi: "❄ सर्दी स्पेशल" } },
+  newyear: { fx: ["✨", "🎉", "⭐"], tag: { en: "✨ Happy New Year", hi: "✨ नया साल मुबारक" } },
+  sankranti: { fx: ["🪁", "🪁", "☀"], tag: { en: "🪁 Makar Sankranti", hi: "🪁 मकर संक्रांति" } },
+  holi: { fx: ["🟣", "🟡", "🔴", "🟢", "🔵"], tag: { en: "🎨 Happy Holi", hi: "🎨 होली मुबारक" } },
+  diwali: { fx: ["✨", "🪔", "✨"], up: true, tag: { en: "🪔 Happy Diwali", hi: "🪔 शुभ दीपावली" } },
+  summer: { fx: ["☀", "🍉", "🥒"], tag: { en: "☀ Summer fresh", hi: "☀ गर्मी स्पेशल" } },
+  farm: { fx: ["🍃", "🌿", "🍃"], tag: { en: "🌱 From our farm", hi: "🌱 हमारे खेत से" } }
+};
+const PRIZES = [["MONTH_VEG", 2], ["WEEK_VEG", 3], ["W500", 5], ["W100", 90], ["DHANIYA", 200], ["OFF50", 150], ["BAG", 50]];
+const PRIZE_EMOJI = { MONTH_VEG: "🏆", WEEK_VEG: "🥬", W500: "💰", W100: "💵", DHANIYA: "🌿", OFF50: "🏷️", BAG: "🛍️" };
+S.home = store.get("af_home", null); S.rw = null; S.offers = [];
+async function loadStorefront() {
+  if (sb) try { const { data } = await sb.rpc("storefront"); if (data) { S.home = data; store.set("af_home", data); } } catch {}
+  renderHomeTop();
+}
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+function pickBanner() {
+  const h = (S.home && S.home.home) || {};
+  const list = Array.isArray(h.banners) ? h.banners : h.banner ? [{ ...h.banner, theme: h.theme }] : [];
+  const d = todayStr();
+  return list.find(b => b.from && b.to && b.from <= d && d <= b.to) || list.find(b => !b.from && !b.to) || null;
+}
+function renderHomeTop() {
+  const fest = $("#fest"); if (!fest) return;
+  const b = pickBanner() || { theme: "farm", en_title: "Fresh from our farm", hi_title: "हमारे खेत से ताज़ा", en_sub: t("heroLead"), hi_sub: t("heroLead") };
+  const key = THEMES[b.theme] ? b.theme : "farm", th = THEMES[key];
+  fest.className = "fest t-" + key;
+  $("#festTag").textContent = b[S.lang + "_tag"] || th.tag[S.lang];
+  $("#festTitle").textContent = b[S.lang + "_title"] || b.en_title || "";
+  $("#festSub").textContent = b[S.lang + "_sub"] || b.en_sub || "";
+  $("#festCta").textContent = b[S.lang + "_cta"] || b.en_cta || t("heroShop");
+  const fx = $("#fest .fx");
+  if (fx.dataset.k !== key && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    fx.dataset.k = key; fx.className = "fx" + (th.up ? " up" : "");
+    fx.innerHTML = Array.from({ length: 16 }, (_, i) => `<i style="left:${(i * 6.3 + Math.random() * 4).toFixed(1)}%;font-size:${(12 + Math.random() * 16).toFixed(0)}px;animation-duration:${(7 + Math.random() * 7).toFixed(1)}s;animation-delay:-${(Math.random() * 12).toFixed(1)}s">${th.fx[i % th.fx.length]}</i>`).join("");
+  }
+  const ids = (b.pics && b.pics.length ? b.pics : ["zy", "cn", "ck"]);
+  const ps = ids.map(id => S.products.find(p => p.id === id)).filter(Boolean).slice(0, 3);
+  $("#festPics").innerHTML = ps.map(p => `<img src="${imgSrc(p)}" alt="" width="200" height="200">`).join("");
+  renderChips(); renderOffers(); renderScratchStrip();
+}
+function renderChips() {
+  const el = $("#chipRow"); if (!el) return;
+  const cnt = id => id === "all" ? S.products.length : id === "farm" ? S.products.filter(p => p.farm).length : S.products.filter(p => p.category === id).length;
+  const sc = S.home && S.home.scratch && S.home.scratch.active ? `<button type="button" class="chip2" data-scr-info><span class="im e">🎁</span>${t("chipScratch")}</button>` : "";
+  el.innerHTML = sc + window.CATS.filter(c => cnt(c.id) > 0).map(c => `<button type="button" class="chip2" data-cat="${c.id}"><span class="im"><img src="assets/${c.img}" alt="" loading="lazy" width="72" height="72"></span>${esc(c[S.lang])}</button>`).join("");
+}
+function offerInfo(of) {
+  let price = 0, mrp = 0; const lines = [];
+  for (const it of of.items || []) {
+    const key = it.id + "|" + it.opt, info = lineInfo(key), qty = Math.max(1, +it.qty || 1);
+    if (!info) return null;
+    price += info.o.price * qty; mrp += (info.o.mrp || info.o.price) * qty; lines.push({ key, qty, p: info.p });
+  }
+  return lines.length ? { price, mrp, lines } : null;
+}
+function renderOffers() {
+  const row = $("#ofrRow"); if (!row) return;
+  S.offers = ((S.home && S.home.home && S.home.home.offers) || []).map(o => ({ o, i: offerInfo(o) })).filter(x => x.i);
+  $("#ofrHd").hidden = !S.offers.length;
+  row.innerHTML = S.offers.map(({ o, i }, n) => {
+    const inCart = i.lines.every(l => (S.cart[l.key] || 0) >= l.qty);
+    return `<article class="oc c-${esc(o.color || "orange")}"><h3>${esc(o[S.lang] || o.en)}</h3><p>${esc(o[S.lang + "_sub"] || o.en_sub || "")}</p>
+      <div class="ims">${i.lines.slice(0, 3).map(l => `<img src="${imgSrc(l.p)}" alt="" loading="lazy" width="120" height="120">`).join("")}</div>
+      <button type="button" class="ob${inCart ? " ok" : ""}" data-combo="${n}">${inCart ? t("comboIn") : t("addCombo", { n: i.price.toLocaleString("en-IN") })}${!inCart && i.mrp > i.price ? `<s>${fmt(i.mrp)}</s>` : ""}</button></article>`;
+  }).join("");
+}
+function addCombo(n) {
+  const x = S.offers[n]; if (!x) return;
+  if (x.i.lines.every(l => (S.cart[l.key] || 0) >= l.qty)) return openCart("cart");
+  for (const l of x.i.lines) S.cart[l.key] = Math.min(50, (S.cart[l.key] || 0) + l.qty);
+  saveCart(); renderGrid(); renderCartUI(); renderOffers();
+  const bar = $("#mbar"); bar.classList.remove("bump"); void bar.offsetWidth; bar.classList.add("bump");
+  toast(t("comboAdded")); track("add_combo", x.o.en);
+}
+
+/* ---------------- scratch & win ---------------- */
+const daysLeft = d => Math.max(0, Math.ceil((new Date(d) - Date.now()) / 864e5));
+const prizeNote = p => t("pn_" + p);
+const strip = (gi, b, sm, btn) => `<span class="gi">${gi}</span><div class="st"><b>${b}</b><small>${sm}</small></div>${btn}`;
+async function loadRewards() {
+  if (!S.session || !sb) { S.rw = null; renderScratchStrip(); return; }
+  try { const { data, error } = await sb.rpc("my_rewards"); if (error) throw error; S.rw = data; } catch (e) { console.warn("rewards", e); }
+  if (S.profile && S.rw) S.profile.balance = S.rw.wallet;
+  renderScratchStrip();
+  if (S.rw && S.rw.can_claim) return claimCard();
+  if (S.rw && S.rw.card && !S.rw.card.scratched && !ss.get("af_sc_pop")) { ss.set("af_sc_pop", "1"); setTimeout(() => { if (!layers.length) openScratch(); }, 900); }
+}
+async function claimCard() {
+  try {
+    const { error } = await sb.rpc("claim_scratch_card"); if (error) throw error;
+    const { data } = await sb.rpc("my_rewards"); if (data) S.rw = data;
+    renderScratchStrip(); track("card_claimed");
+    if (!ss.get("af_sc_pop")) { ss.set("af_sc_pop", "1"); setTimeout(() => { if (!layers.length) openScratch(); }, 700); }
+  } catch (e) { console.warn("claim", e); }
+}
+function renderScratchStrip() {
+  const el = $("#scrStrip"); if (!el) return;
+  const cfg = S.home && S.home.scratch, rw = S.rw, info = `<button class="lk" type="button" data-scr-info>${t("scHow")}</button>`;
+  let html = "";
+  if (rw && rw.card) {
+    html = !rw.card.scratched
+      ? strip("🎁", t("scReady"), t("scReadySub"), `<button class="btn" type="button" data-scr-open>${t("scBtn")}</button>`)
+      : strip(PRIZE_EMOJI[rw.card.prize] || "🏆", t("scWon", { p: esc(rw.card["label_" + S.lang] || rw.card.label_en) }), `${t("scCardNo", { n: rw.card.card_no })} · ${prizeNote(rw.card.prize)}`, `<button class="btn" type="button" data-scr-share>📤 ${t("scShare")}</button>`);
+  } else if (cfg && cfg.active && cfg.left > 0) {
+    if (rw && rw.window_open && !rw.phone_used) {
+      const pc = Math.min(100, Math.round(rw.progress * 100 / rw.need));
+      html = strip("🎁", t("scProgTitle"), t("scProg", { p: rw.progress.toLocaleString("en-IN"), n: rw.need.toLocaleString("en-IN"), d: daysLeft(rw.deadline) }) + ` · ${info}<span class="bar" style="display:block"><i style="width:${pc}%"></i></span>`, `<button class="btn" type="button" data-goto-shop2>${t("scShop")}</button>`);
+    } else if (!S.session) html = strip("🎁", t("scGuestTitle", { n: cfg.left }), t("scGuestSub", { n: cfg.need }) + " " + info, `<button class="btn" type="button" data-scr-start>${t("scStart")}</button>`);
+  }
+  el.hidden = !html; el.innerHTML = html;
+}
+function openOfferInfo() {
+  const cfg = (S.home && S.home.scratch) || { need: 500, days: 7, left: 500 };
+  $("#ofBody").innerHTML = `<div class="ofs"><p class="sub">${t("scInfoLead")}</p><ol>${t("scSteps", { n: cfg.need, d: cfg.days }).split("|").map(s => `<li>${s}</li>`).join("")}</ol>
+    <table>${PRIZES.map(([p, n]) => `<tr><td>${PRIZE_EMOJI[p]} ${t("pl_" + p)}</td><td>${n} ${t("cardsWord")}</td></tr>`).join("")}</table>
+    <p class="sub">${t("scLeft", { n: cfg.left ?? 500 })} · <a href="offer.html">${t("fOffer")}</a></p>
+    ${S.session ? `<button class="btn btn-p btn-block" type="button" data-close data-goto-shop>${t("startShopping")}</button>` : `<button class="btn btn-p btn-block" type="button" data-scr-start>${t("scStart")}</button>`}</div>`;
+  openLayer($("#offerSheet"));
+}
+async function openScratch() {
+  if (!S.session) return openLogin();
+  const body = $("#scBody");
+  body.innerHTML = `<h3 id="scTitle">${t("scTitle")}</h3><p class="sc-hint"><span class="spin"></span> ${t("scWait")}</p>`;
+  if (!layers.includes($("#scratchModal"))) openLayer($("#scratchModal"));
+  let r;
+  try { const { data, error } = await sb.rpc("reveal_scratch_card"); if (error) throw error; r = data; }
+  catch (e) { body.innerHTML = `<h3 id="scTitle">${t("scTitle")}</h3><p class="msg err">${String(e?.message || "").includes("NO_CARD") ? t("scNoCard") : errText(e)}</p>`; return; }
+  const already = !!(S.rw && S.rw.card && S.rw.card.scratched);
+  S.lastWin = r;
+  body.innerHTML = `<h3 id="scTitle">${already ? t("scYouWon") : t("scTitle")}</h3><p class="sc-hint" id="scHint">${already ? "" : t("scHint")}</p>
+    <div class="scbox"><div class="scprize"><span class="em">${PRIZE_EMOJI[r.prize] || "🎁"}</span><small>${t("scYouWon")}</small><b>${esc(r["label_" + S.lang] || r.label_en)}</b><span class="no">${t("scCardNo", { n: r.card_no })}</span></div>${already ? "" : `<canvas id="scCanvas" tabindex="0" aria-label="${esc(t("scHint"))}"></canvas>`}</div>
+    <div id="scAfter"${already ? "" : " hidden"}><p class="sc-note" style="font-size:15px;color:var(--ink)">${prizeNote(r.prize)}</p>
+      <div class="sc-acts"><button class="btn btn-g btn-block" type="button" data-scr-share>📤 ${t("shareBtn")}</button>
+      <div class="row2"><a class="btn btn-w" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(shareText(r))}">WhatsApp</a><button class="btn btn-w" type="button" data-scr-dl>${t("shareDl")}</button></div>
+      <button class="btn btn-p btn-block" type="button" data-close data-goto-shop>${t("startShopping")}</button></div>
+      <p class="sc-note">${t("scTerms")} <a href="offer.html">${t("fOffer")}</a></p></div>`;
+  S.accData = null;
+  if (!already) requestAnimationFrame(initScratchCanvas); else refreshRewardsQuiet();
+}
+function refreshRewardsQuiet() {
+  sb.rpc("my_rewards").then(({ data }) => { if (data) { S.rw = data; if (S.profile) S.profile.balance = data.wallet; renderScratchStrip(); renderCartUI(); if (layers.includes($("#accDrawer"))) renderAccount(); } }, () => {});
+}
+function initScratchCanvas() {
+  const cv = $("#scCanvas"); if (!cv) return;
+  const box = cv.parentElement, dpr = Math.min(2, devicePixelRatio || 1), W = box.clientWidth, H = box.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const ctx = cv.getContext("2d", { willReadFrequently: true }); ctx.scale(dpr, dpr);
+  const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#b8862b"); g.addColorStop(.45, "#f5d76e"); g.addColorStop(.55, "#e9c14f"); g.addColorStop(1, "#9a6f1f");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "rgba(255,255,255,.3)";
+  for (let i = 0; i < 70; i++) { ctx.beginPath(); ctx.arc(Math.random() * W, Math.random() * H, Math.random() * 2.2 + .5, 0, 7); ctx.fill(); }
+  ctx.fillStyle = "#4a3200"; ctx.textAlign = "center";
+  ctx.font = "800 30px Mukta, sans-serif"; ctx.fillText("👆 " + t("scHere"), W / 2, H / 2 - 4);
+  ctx.font = "700 15px Mukta, sans-serif"; ctx.fillText("ANNADATA FRESH MART", W / 2, H / 2 + 26);
+  ctx.globalCompositeOperation = "destination-out"; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.lineWidth = Math.max(34, W / 8);
+  let down = false, last = null, done = false, moves = 0;
+  const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const check = () => {
+    if (done) return;
+    const d = ctx.getImageData(0, 0, cv.width, cv.height).data; let clear = 0, tot = 0;
+    for (let i = 3; i < d.length; i += 4 * 16) { tot++; if (d[i] < 20) clear++; }
+    if (clear / tot > .5) finish();
+  };
+  const draw = p => { ctx.beginPath(); ctx.moveTo((last || p)[0], (last || p)[1]); ctx.lineTo(p[0] + .1, p[1] + .1); ctx.stroke(); last = p; if (++moves % 10 === 0) check(); };
+  const finish = () => {
+    if (done) return; done = true; cv.classList.add("gone");
+    const a = $("#scAfter"); if (a) a.hidden = false; const h = $("#scHint"); if (h) h.textContent = "";
+    confetti(); track("scratch", S.lastWin && S.lastWin.prize); try { navigator.vibrate && navigator.vibrate(80); } catch {}
+    refreshRewardsQuiet();
+  };
+  cv.addEventListener("pointerdown", e => { down = true; last = null; try { cv.setPointerCapture(e.pointerId); } catch {} draw(pos(e)); });
+  cv.addEventListener("pointermove", e => { if (down) draw(pos(e)); });
+  const up = () => { down = false; last = null; check(); };
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  cv.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); finish(); } });
+}
+function confetti() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const c = document.createElement("canvas"); c.className = "confetti"; document.body.appendChild(c);
+  const x = c.getContext("2d"); c.width = innerWidth; c.height = innerHeight;
+  const cols = ["#f5d76e", "#4e9a3e", "#d9468a", "#7a2a8c", "#ffffff", "#f2711c"];
+  const ps = Array.from({ length: 150 }, () => ({ x: innerWidth / 2, y: innerHeight * .45, vx: (Math.random() - .5) * 14, vy: -Math.random() * 15 - 4, s: Math.random() * 7 + 4, c: cols[Math.floor(Math.random() * cols.length)], r: Math.random() * 6 }));
+  const t0 = performance.now();
+  (function f(now) {
+    x.clearRect(0, 0, c.width, c.height);
+    for (const p of ps) { p.vy += .38; p.x += p.vx; p.y += p.vy; p.r += .2; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); }
+    if (now - t0 < 2600) requestAnimationFrame(f); else c.remove();
+  })(t0);
+}
+/* share my win: a story-size picture with the prize, website link and a QR code printed on it */
+const shareUrl = () => new URL("./?src=winshare", location.href).href;
+const shareText = r => t("shareText", { p: r["label_" + S.lang] || r.label_en, u: shareUrl() });
+function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+function wrapLines(x, text, max) { const out = []; let line = ""; for (const w of String(text).split(" ")) { const tt = line ? line + " " + w : w; if (x.measureText(tt).width > max && line) { out.push(line); line = w; } else line = tt; } if (line) out.push(line); return out; }
+async function makeShareImage(r) {
+  if (!window.qrcode) await loadScript("assets/qr.js").catch(() => {});
+  try { await document.fonts.ready; } catch {}
+  const W = 1080, H = 1920, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d");
+  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#14532d"); g.addColorStop(.55, "#1f7a3f"); g.addColorStop(1, "#0f3d2a");
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = "rgba(255,255,255,.08)"; for (let i = 0; i < 40; i++) { x.beginPath(); x.arc(Math.random() * W, Math.random() * H, Math.random() * 60 + 10, 0, 7); x.fill(); }
+  try { const logo = await loadImg("assets/logo-badge.png"); x.save(); x.beginPath(); x.arc(W / 2, 250, 140, 0, 7); x.fillStyle = "#FBF7EE"; x.fill(); x.clip(); x.drawImage(logo, W / 2 - 130, 120, 260, 260); x.restore(); } catch {}
+  x.textAlign = "center"; x.fillStyle = "#fff";
+  x.font = "800 64px Mukta, sans-serif"; x.fillText(t("shImgWon"), W / 2, 500);
+  x.fillStyle = "#FBF7EE"; x.beginPath(); x.roundRect ? x.roundRect(90, 560, W - 180, 520, 48) : x.rect(90, 560, W - 180, 520); x.fill();
+  x.font = "160px sans-serif"; x.fillText(PRIZE_EMOJI[r.prize] || "🎁", W / 2, 760);
+  x.fillStyle = "#3b1d6e"; x.font = "800 76px Mukta, sans-serif";
+  wrapLines(x, r["label_" + S.lang] || r.label_en, W - 260).slice(0, 2).forEach((l, i) => x.fillText(l, W / 2, 880 + i * 84));
+  x.fillStyle = "#6E7A70"; x.font = "700 40px Mukta, sans-serif"; x.fillText(t("scCardNo", { n: r.card_no }) + " · Annadata Fresh Mart", W / 2, 1040);
+  x.fillStyle = "#fff"; x.font = "700 46px Mukta, sans-serif";
+  wrapLines(x, t("shImgTag"), W - 200).slice(0, 2).forEach((l, i) => x.fillText(l, W / 2, 1170 + i * 56));
+  if (window.qrcode) {
+    const q = qrcode(0, "M"); q.addData(shareUrl()); q.make();
+    const n = q.getModuleCount(), size = 380, cell = size / n, ox = (W - size) / 2, oy = 1300;
+    x.fillStyle = "#fff"; x.beginPath(); x.roundRect ? x.roundRect(ox - 30, oy - 30, size + 60, size + 60, 30) : x.rect(ox - 30, oy - 30, size + 60, size + 60); x.fill();
+    x.fillStyle = "#14532d";
+    for (let rr = 0; rr < n; rr++) for (let cc = 0; cc < n; cc++) if (q.isDark(rr, cc)) x.fillRect(ox + cc * cell, oy + rr * cell, Math.ceil(cell), Math.ceil(cell));
+  }
+  x.fillStyle = "#ffe08a"; x.font = "800 44px Mukta, sans-serif"; x.fillText(t("shImgScan"), W / 2, 1780);
+  x.fillStyle = "#fff"; x.font = "600 34px Mukta, sans-serif"; x.fillText(location.host + location.pathname.replace(/index\.html$/, ""), W / 2, 1840);
+  return new Promise(ok => c.toBlob(ok, "image/png"));
+}
+async function shareWin(download) {
+  const card = S.rw && S.rw.card;
+  const r = S.lastWin || (card && card.scratched ? { card_no: card.card_no, prize: card.prize, label_en: card.label_en, label_hi: card.label_hi } : null);
+  if (!r) return;
+  toast(t("shMaking"));
+  let blob = null; try { blob = await makeShareImage(r); } catch (e) { console.warn(e); }
+  const text = shareText(r);
+  if (!download && blob) {
+    const file = new File([blob], "annadata-jeet.png", { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], text, title: "Annadata Fresh Mart" }); track("share_win", "image"); return; }
+      catch (e) { if (e && e.name === "AbortError") return; }
+    }
+  }
+  if (blob) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "annadata-jeet.png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+  if (!download) {
+    if (navigator.share) { try { await navigator.share({ text, url: shareUrl() }); track("share_win", "text"); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+    open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
+  }
+  track("share_win", download ? "download" : "wa");
+}
+/* wallet + prize credit at checkout (server decides the final numbers) */
+function deductions(tt) {
+  const rw = S.rw;
+  if (!S.session || !rw || !tt.total) return { prize: 0, wallet: 0, due: tt.total, bal: 0, credit: 0 };
+  const now = Date.now();
+  const credit = (rw.credits || []).filter(c => new Date(c.valid_from) <= now && new Date(c.valid_to) > now && tt.sub >= c.min_order).reduce((a, c) => a + c.remaining, 0);
+  const prize = Math.min(credit, tt.total), bal = Math.max(0, rw.wallet || 0);
+  const box = $("#useWallet"), useW = box ? box.checked : store.get("af_usew", true);
+  const wallet = useW ? Math.min(bal, tt.total - prize) : 0;
+  return { prize, wallet, due: tt.total - prize - wallet, bal, credit };
+}
+
 /* ---------------- toast ---------------- */
 function toast(m) { const el = $("#toast"); el.textContent = m; el.classList.add("show"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 2200); }
 
@@ -957,7 +1254,7 @@ document.addEventListener("click", e => {
   if (d.inc) return setQty(d.inc, (S.cart[d.inc] || 0) + 1);
   if (d.dec) return setQty(d.dec, (S.cart[d.dec] || 0) - 1);
   if (d.sheet) return openSheet(d.sheet);
-  if (d.cat) { S.cat = d.cat; S.q = ""; $$(".q-in").forEach(i => i.value = ""); renderCats(); renderGrid(); if (matchMedia("(max-width:900px)").matches) $("#shop").scrollIntoView({ behavior: "smooth" }); return; }
+  if (d.cat) { S.cat = d.cat; S.q = ""; $$(".q-in").forEach(i => i.value = ""); renderCats(); renderGrid(); if (matchMedia("(max-width:900px)").matches || el.classList.contains("chip2")) $("#shop").scrollIntoView({ behavior: "smooth" }); return; }
   if (d.lang) { S.lang = d.lang; store.set("af_lang", S.lang); return applyLang(); }
   if ("openCart" in d) { e.preventDefault(); return openCart("cart"); }
   if ("close" in d) { closeLayer(el.closest(".drawer,.sheet,.modal") || undefined); if ("gotoShop" in d) $("#shop").scrollIntoView({ behavior: "smooth" }); if (S.view === "done") S.view = "cart"; return; }
@@ -970,6 +1267,13 @@ document.addEventListener("click", e => {
   if (d.track) return openTrack(+d.track);
   if (d.paynow) { const os = S.accData?.orders || []; const o = os.find(x => x.id === +d.paynow); return startOnlinePay({ id: +d.paynow, total: +d.amt, name: S.profile?.full_name, phone: S.profile?.phone, paid: false, ...(o ? { items: o.items } : {}) }); }
   if (d.tocod) return switchToCod(+d.tocod);
+  if (d.combo) return addCombo(+d.combo);
+  if ("scrOpen" in d) { if (layers.includes($("#accDrawer"))) closeLayer($("#accDrawer")); return openScratch(); }
+  if ("scrShare" in d) return shareWin(false);
+  if ("scrDl" in d) return shareWin(true);
+  if ("scrInfo" in d) return openOfferInfo();
+  if ("scrStart" in d) { if (layers.includes($("#offerSheet"))) closeLayer($("#offerSheet")); if (!S.session) return openLogin(); return $("#shop").scrollIntoView({ behavior: "smooth" }); }
+  if ("gotoShop2" in d) return $("#shop").scrollIntoView({ behavior: "smooth" });
   if ("memStart" in d) { S.memPlan = "saathi"; return renderAccount(); }
   if ("login" in d) { closeLayer($("#accDrawer")); return openLogin(); }
   if (d.tab) { S.accTab = d.tab; S.memPlan = null; return renderAccount(); }
@@ -995,7 +1299,7 @@ document.addEventListener("click", e => {
   }
 });
 $("#ov").addEventListener("click", () => closeLayer());
-document.addEventListener("change", e => { if (e.target.id === "cPhone") refreshQuote(); if (e.target.name === "pay" && !placing) { const b = $("#placeBtn"); if (b) b.textContent = placeLabel(totals().total); } });
+document.addEventListener("change", e => { if (e.target.id === "cPhone") refreshQuote(); if (e.target.id === "useWallet") { store.set("af_usew", e.target.checked); updateBill(); } if (e.target.name === "pay" && !placing) { const b = $("#placeBtn"); if (b) b.textContent = placeLabel(totals().total); } });
 document.addEventListener("change", e => {
   if (e.target.name === "plan") { S.memPlan = e.target.value; renderAccount(); }
   if (e.target.id === "sortSel") { S.sort = e.target.value; renderGrid(); }
@@ -1065,6 +1369,7 @@ async function boot() {
   updateInstallUI();
   readAuthErrorFromUrl();
   loadProducts();
+  loadStorefront();
   if (!sb) return;
   track("visit");
   sb.auth.onAuthStateChange((event, session) => {

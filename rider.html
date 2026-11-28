@@ -120,7 +120,7 @@ function alertNew(ids) {
 }
 function render() {
   const open = orders.filter(o => !["delivered", "cancelled"].includes(o.status)), done = orders.filter(o => ["delivered", "cancelled"].includes(o.status));
-  const cash = done.filter(o => o.status === "delivered" && o.pay_method === "cod").reduce((a, o) => a + o.total, 0);
+  const cash = done.filter(o => o.status === "delivered" && o.pay_method === "cod").reduce((a, o) => a + (o.due ?? o.total), 0);
   const list = tab === "open" ? open : done;
   app.innerHTML = `<div class="gps${gps.on ? " on" : ""}${gps.err ? " bad" : ""}" id="gpsBar"><i></i><span id="gpsTxt">${gpsText()}</span></div><div class="sum"><div><b>${open.length}</b>Baaki</div><div><b>${done.filter(o => o.status === "delivered").length}</b>Deliver kiye</div><div><b>${fmt(cash)}</b>Cash (aaj)</div></div>
   <div class="tabs2"><button type="button" data-tab="open" aria-selected="${tab === "open"}">Deliver karne hain (${open.length})</button><button type="button" data-tab="done" aria-selected="${tab === "done"}">Ho gaye (${done.length})</button></div>` +
@@ -137,7 +137,9 @@ function card(o) {
     ${pick}
     <ul class="its">${(o.items || []).map(i => `<li>${esc(i.name)} ${i.opt ? "(" + esc(i.opt) + ")" : ""} × ${i.qty}</li>`).join("")}${o.has_kit ? "<li>🎁 Zucchini recipe card saath dena</li>" : ""}</ul>
     ${closed ? "" : `<div class="addr">📍 ${esc(o.address)}${o.landmark ? `<small>Landmark: ${esc(o.landmark)}</small>` : ""}</div>`}
-    <div class="money ${cod ? "cod" : "ok"}"><span>${cod ? "Customer se lena hai" : "Payment ho chuka"}</span><span>${cod ? fmt(o.total) : "✓ " + fmt(o.total)}</span></div>
+    <div class="money ${cod ? "cod" : "ok"}"><span>${cod ? "Customer se lena hai" : "Payment ho chuka"}</span><span>${cod ? fmt(o.due ?? o.total) : "✓ " + fmt(o.total)}</span></div>
+    ${cod && (o.wallet_used || o.prize_used) ? `<p style="margin:4px 0 0;font-size:13px;color:#4A5A4C">Bill ${fmt(o.total)} · wallet/inaam se ${fmt((o.wallet_used || 0) + (o.prize_used || 0))} kat chuke</p>` : ""}
+    ${o.reward && !closed ? `<div class="money" style="background:#f5ecff;color:#3b1d6e;display:block"><b>🏆 Winner – Card #${o.reward.card_no}</b>${o.reward.dhaniya_until ? "<br>🌿 Dhaniya-mirchi FREE saath do" : ""}${o.reward.bag_pending ? "<br>🛍️ Annadata thaila saath do" : ""}</div>` : ""}
     ${closed ? "" : `<div class="acts">${o.status !== "out_for_delivery" && o.store ? `<button class="btn btn-w wide" type="button" data-nav="${o.id}" data-to="store">🏪 Store tak raasta</button>` : ""}
       ${o.lat ? `<button class="btn btn-w" type="button" data-nav="${o.id}" data-to="home">🧭 Ghar tak raasta</button>` : `<a class="btn btn-w" href="${map}" target="_blank" rel="noopener">🗺️ Map kholo</a>`}<a class="btn btn-w" href="tel:+91${esc(o.phone)}">📞 Call karo</a>
       ${o.status === "out_for_delivery" ? `<button class="btn btn-p wide" type="button" data-deliver="${o.id}">✅ Deliver ho gaya</button>` : `<button class="btn btn-g wide" type="button" data-go="${o.id}">🛵 Nikal gaya (raste mein)</button>`}</div>`}
@@ -146,7 +148,7 @@ function card(o) {
 function askDeliver(id) {
   const o = orders.find(x => x.id === id); const cod = o.pay_method === "cod" && !o.paid;
   $("#confirmIn").innerHTML = `<h3>Order #${o.id} deliver ho gaya?</h3><p class="sub">${esc(o.name)} ko saara saamaan de diya?</p>
-    ${cod ? `<label class="chk"><input type="checkbox" id="cash"> ${fmt(o.total)} cash / UPI le liya</label>` : ""}
+    ${cod ? `<label class="chk"><input type="checkbox" id="cash"> ${fmt(o.due ?? o.total)} cash / UPI le liya</label>` : ""}
     <div class="acts"><button class="btn btn-w" type="button" id="cNo">Nahi, wapas</button><button class="btn btn-p" type="button" id="cYes" data-id="${o.id}">Haan, deliver ho gaya</button></div>`;
   $("#confirm").classList.add("open");
 }

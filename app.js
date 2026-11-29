@@ -146,7 +146,7 @@ function renderCats() {
   const nav = $("#cats"); if (!nav) return;
   const counts = id => id === "all" ? S.products.length : id === "farm" ? S.products.filter(p => p.farm).length : S.products.filter(p => p.category === id).length;
   nav.innerHTML = window.CATS.filter(c => counts(c.id) > 0).map(c =>
-    `<button type="button" class="cat" data-cat="${c.id}" aria-current="${S.cat === c.id && !S.q}"><img src="assets/${c.img}" alt="" loading="lazy" width="48" height="48"><span>${esc(c[S.lang])}</span></button>`).join("");
+    `<button type="button" class="cat" data-cat="${c.id}" aria-current="${S.cat === c.id && !S.q}"><img src="assets/${c.img}?v=2" alt="" loading="lazy" width="48" height="48"><span>${esc(c[S.lang])}</span></button>`).join("");
 }
 function qtyOf(id) { return Object.entries(S.cart).filter(([k]) => k.startsWith(id + "|")); }
 function btnFor(p) {
@@ -864,9 +864,9 @@ const PI = id => (window.PINFO || {})[id];
 function pic(p, cls = "", w = 300, lazy = true) {
   const info = PI(p.id), alt = esc(pname(p));
   if (!info) return `<img src="assets/${esc(p.image || "logo-badge.png")}" alt="${alt}" ${lazy ? 'loading="lazy"' : ""} width="${w}" height="${w}"${cls ? ` class="${cls}"` : ""}>`;
-  return `<picture><source type="image/webp" srcset="assets/products/${info.img}.webp"><img src="assets/products/${info.img}.jpg" alt="${alt}" ${lazy ? 'loading="lazy" decoding="async"' : ""} width="${w}" height="${w}"${cls ? ` class="${cls}"` : ""}></picture>`;
+  return `<picture><source type="image/webp" srcset="assets/products/${info.img}.webp?v=2"><img src="assets/products/${info.img}.jpg?v=2" alt="${alt}" ${lazy ? 'loading="lazy" decoding="async"' : ""} width="${w}" height="${w}"${cls ? ` class="${cls}"` : ""}></picture>`;
 }
-const imgSrc = p => PI(p.id) ? `assets/products/${PI(p.id).img}.jpg` : `assets/${p.image}`;
+const imgSrc = p => PI(p.id) ? `assets/products/${PI(p.id).img}.jpg?v=2` : `assets/${p.image}?v=2`;
 S.pdp = null; S.pdpOpt = {};
 function openPdp(id, push = true) {
   const p = S.products.find(x => x.id === id); if (!p) return;
@@ -1039,7 +1039,7 @@ function renderChips() {
   const el = $("#chipRow"); if (!el) return;
   const cnt = id => id === "all" ? S.products.length : id === "farm" ? S.products.filter(p => p.farm).length : S.products.filter(p => p.category === id).length;
   const sc = S.home && S.home.scratch && S.home.scratch.active ? `<button type="button" class="chip2" data-scr-info><span class="im e">🎁</span>${t("chipScratch")}</button>` : "";
-  el.innerHTML = sc + window.CATS.filter(c => cnt(c.id) > 0).map(c => `<button type="button" class="chip2" data-cat="${c.id}"><span class="im"><img src="assets/${c.img}" alt="" loading="lazy" width="72" height="72"></span>${esc(c[S.lang])}</button>`).join("");
+  el.innerHTML = sc + window.CATS.filter(c => cnt(c.id) > 0).map(c => `<button type="button" class="chip2" data-cat="${c.id}"><span class="im"><img src="assets/${c.img}?v=2" alt="" loading="lazy" width="72" height="72"></span>${esc(c[S.lang])}</button>`).join("");
 }
 function offerInfo(of) {
   let price = 0, mrp = 0; const lines = [];

@@ -71,3 +71,14 @@ Free photos from **Unsplash** ([Unsplash License](https://unsplash.com/license))
 | p-singhada | https://commons.wikimedia.org/wiki/File:Water_chestnut.jpg |
 | p-kamal-kakdi | https://commons.wikimedia.org/wiki/File:Lotus_root.jpg |
 | p-kachri | https://commons.wikimedia.org/wiki/File:Wild_Melon_of_Sindh.jpg (JogiAsad, CC BY-SA 4.0) |
+
+## Original 9 products restyled (29 Nov 2026)
+
+| File | Source |
+|---|---|
+| p-green-zucchini | https://commons.wikimedia.org/wiki/File:Zucchini-Whole.jpg |
+| p-yellow-zucchini | https://commons.wikimedia.org/wiki/File:Yellow_squash.jpg |
+| p-cucumber-nethouse, p-cucumber-openfield, p-cucumber-green | https://commons.wikimedia.org/wiki/File:Cucumber_and_cross_section.jpg (fir0002, GFDL 1.2) |
+| p-chappan-kaddu, p-chappan-bulk | https://commons.wikimedia.org/wiki/File:Round_zucchini.jpg · https://commons.wikimedia.org/wiki/File:Round_zucchini_2.jpg |
+| p-green-chilli | https://commons.wikimedia.org/wiki/File:Green_chilli.jpg |
+| p-parwal | Annadata's own earlier parwal photo, single pieces cut out |

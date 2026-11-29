@@ -42,7 +42,7 @@ Free photos from **Unsplash** ([Unsplash License](https://unsplash.com/license))
 | p-patta-gobhi | https://unsplash.com/photos/7iRMOXXxH7c<br>https://unsplash.com/photos/anuYvnFtdq4 |
 | p-shalgam | https://commons.wikimedia.org/wiki/File:CSA-Tokyo-Turnips.jpg (Evan-Amos, public domain) |
 | p-chukandar | https://www.pexels.com/photo/244394/ |
-| p-broccoli | https://unsplash.com/photos/ZSEwydleOAc |
+| p-broccoli | https://commons.wikimedia.org/wiki/File:Broccoli_and_cross_section_edit.jpg (Fir0002, GFDL 1.2) |
 | p-sem-phali | https://commons.wikimedia.org/wiki/File:Beans_Phaseolus_vulgaris_Gartenbohne.jpg (bluecherry.at, CC BY-SA 3.0) |
 | p-shakarkandi | https://commons.wikimedia.org/wiki/File:SweetPotato.jpg (Petr Kratochvil, public domain) |
 | p-tamatar | https://unsplash.com/photos/UD_j10SKj5g<br>https://unsplash.com/photos/q9BAy-GGEMs |
@@ -61,10 +61,10 @@ Free photos from **Unsplash** ([Unsplash License](https://unsplash.com/license))
 | p-mausambi | https://www.pexels.com/photo/40671014/ |
 | p-seb | https://unsplash.com/photos/iqIJE3Jo8YM |
 | p-anaar | https://unsplash.com/photos/XiWQbLEhFyo<br>https://unsplash.com/photos/Vs5aLVkgcRk |
-| p-amrood | https://unsplash.com/photos/lcpnwWMUaK8 |
+| p-amrood | https://www.pexels.com/photo/8668726/ |
 | p-kela | https://unsplash.com/photos/1jyRHJPkpz8 |
 | p-papita | https://www.pexels.com/photo/4113833/ |
-| p-chikoo | https://www.pexels.com/photo/3942502/<br>https://commons.wikimedia.org/wiki/File:Manilkara_zapota_-_Nispero_fruit_cut_in_two.jpg (CC BY-SA) |
+| p-chikoo | https://www.pexels.com/photo/29575144/ (whole)<br>https://www.pexels.com/photo/3942502/ (halves, re-toned; seeds retouched) |
 | p-kiwi | https://unsplash.com/photos/GAMExm6pQI0 |
 | p-angoor | https://www.pexels.com/photo/3987386/ |
 | p-strawberry | https://unsplash.com/photos/YSt39H_74XQ |

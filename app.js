@@ -34,7 +34,6 @@ const pname = p => (S.lang === "hi" ? p.name_hi : p.name_en) || p.name_en;
 const oname = o => (S.lang === "hi" ? o.hi : o.en) || o.en;
 const defOpt = p => p.options.find(o => o.def) || p.options[0];
 const pct = o => o.mrp && o.mrp > o.price ? Math.round((o.mrp - o.price) * 100 / o.mrp) : 0;
-const wa = msg => `https://wa.me/${C.whatsapp}?text=${encodeURIComponent(msg)}`;
 
 /* ---------------- supabase ---------------- */
 let sb = null;
@@ -147,7 +146,7 @@ function renderCats() {
   const nav = $("#cats"); if (!nav) return;
   const counts = id => id === "all" ? S.products.length : id === "farm" ? S.products.filter(p => p.farm).length : S.products.filter(p => p.category === id).length;
   nav.innerHTML = window.CATS.filter(c => counts(c.id) > 0).map(c =>
-    `<button type="button" class="cat" data-cat="${c.id}" aria-current="${S.cat === c.id && !S.q}"><img src="assets/${c.img}?v=2" alt="" loading="lazy" width="48" height="48"><span>${esc(c[S.lang])}</span></button>`).join("");
+    `<button type="button" class="cat" data-cat="${c.id}" aria-current="${S.cat === c.id && !S.q}"><img src="assets/${c.img}?v=3" alt="" loading="lazy" width="48" height="48"><span>${esc(c[S.lang])}</span></button>`).join("");
 }
 function qtyOf(id) { return Object.entries(S.cart).filter(([k]) => k.startsWith(id + "|")); }
 function btnFor(p) {
@@ -205,18 +204,16 @@ const SOC = {
 };
 const handle = u => { try { const p = new URL(u).pathname.replace(/\/+$/, "").split("/").filter(Boolean).pop(); return p ? (p.startsWith("@") ? p : "@" + p) : u; } catch { return u; } };
 function renderSocial() {
-  const waNum = String(C.whatsapp || "").replace(/^91/, "");
   const cards = [];
   if (C.instagram) cards.push(["instagram", C.instagram, handle(C.instagram)]);
   if (C.facebook) cards.push(["facebook", C.facebook, "Annadata Fresh Mart"]);
   if (C.youtube) cards.push(["youtube", C.youtube, handle(C.youtube)]);
-  cards.push(["whatsapp", wa("Hi Annadata Fresh Mart!"), waNum.replace(/(\d{5})(\d{5})/, "$1 $2")]);
   const g = $("#ctGrid");
+  if (g) g.hidden = !cards.length;
   if (g) g.innerHTML = cards.map(([k, href, sub]) => `<a class="ct-card" href="${esc(href)}" target="_blank" rel="noopener"><span class="ct-ic">${SOC[k].svg}</span><div><b>${SOC[k].n}${k === "whatsapp" ? " Business" : ""}</b><small>${esc(sub)}</small></div><svg class="i ct-go"><use href="#arrow"/></svg></a>`).join("");
   const m = $("#ctMail");
   if (m) m.innerHTML = C.email ? `<span class="ct-ic">${SOC.gmail.svg}</span><div><small>${t("ctMailL")}</small><a class="ct-mail" href="mailto:${esc(C.email)}">${esc(C.email)}</a></div>` : "";
   if (m) m.hidden = !C.email;
-  $("#waFab").href = wa("Hi Annadata Fresh Mart! I want to order vegetables.");
 }
 
 /* ---------------- slots ---------------- */
@@ -344,8 +341,7 @@ function renderDrawer() {
       return `<div class="line"><img src="${imgSrc(p)}" alt=""><div><b>${esc(pname(p))}</b><small>${esc(oname(o))}</small><div class="lp num">${fmt(o.price * q)}${o.mrp > o.price ? `<s>${fmt(o.mrp * q)}</s>` : ""}</div></div>
         <div class="stp"><button type="button" data-dec="${key}" aria-label="−">−</button><span class="num">${q}</span><button type="button" data-inc="${key}" aria-label="+">+</button></div></div>`;
     }).join("") + `</div>` + bill;
-    foot.innerHTML = `<button class="btn btn-p btn-block" type="button" id="toCheckout">${S.session ? t("proceed") : t("loginToOrder")} · <span class="num">${fmt(tt.total)}</span></button>
-      <p class="msg"><a class="linkbtn" href="${wa(waOrderText())}" target="_blank" rel="noopener">${t("orWhatsApp")}</a></p>`;
+    foot.innerHTML = `<button class="btn btn-p btn-block" type="button" id="toCheckout">${S.session ? t("proceed") : t("loginToOrder")} · <span class="num">${fmt(tt.total)}</span></button>`;
     return;
   }
   // checkout
@@ -536,8 +532,8 @@ function renderDone() {
       ${o.prize_used ? `<div class="row"><span>🏆 ${t("prizeLine")}</span><b class="num save">−${fmt(o.prize_used)}</b></div>` : ""}
       ${o.wallet_used ? `<div class="row"><span>${t("walletLine")}</span><b class="num save">−${fmt(o.wallet_used)}</b></div>` : ""}
       ${o.prize_used || o.wallet_used ? `<div class="row tot"><span>${amt > 0 ? t("toPay") : t("paidByRw")}</span><span class="num">${fmt(amt)}</span></div>` : ""}</div>`;
-  $("#cartFoot").innerHTML = `<a class="btn btn-p btn-block" href="${wa(waOrderText(o))}" target="_blank" rel="noopener"><svg class="i"><use href="#wa"/></svg>${t("sendWa")}</a>
-    <p class="msg"><button class="linkbtn" type="button" data-close data-goto-shop>${t("continueShop")}</button> · <button class="linkbtn" type="button" data-open-orders>${t("viewOrders")}</button></p>`;
+  $("#cartFoot").innerHTML = `<button class="btn btn-p btn-block" type="button" data-open-orders>${t("viewOrders")}</button>
+    <p class="msg"><button class="linkbtn" type="button" data-close data-goto-shop>${t("continueShop")}</button></p>`;
 }
 /* ---------------- Razorpay online payment ---------------- */
 function placeLabel(total) {
@@ -776,6 +772,13 @@ function renderAccount() {
       <button class="btn btn-p btn-block wl-add" type="button" data-mem-start>${t("wlAdd")}</button>` + rewardsHTML() +
       (rq.length ? `<div class="box">${rq.map(r => `<div class="tx"><span>${r.plan === "parivar" ? "Parivar" : "Saathi"} · ${fmt(r.amount)}</span><span class="chip ${r.status === "approved" ? "ok" : r.status === "rejected" ? "no" : "wait"}">${esc(r.status)}</span></div>`).join("")}</div>` : "") +
       (wait() || (tx.length ? `<h6 class="ac-h6">${t("wlTx")}</h6><div class="box">${tx.map(x => `<div class="tx"><span>${esc(x.note || x.kind)}<br><small style="color:var(--ink-3)">${dt(x.created_at)}</small></span><span class="num ${x.amount > 0 ? "pos" : ""}">${x.amount > 0 ? "+" : "−"}${fmt(Math.abs(x.amount))}</span></div>`).join("")}</div>` : ""));
+  } else if (S.accTab === "help") {
+    const os = (S.accData?.orders || []).slice(0, 10);
+    body = back(t("acHelp")) + `<a class="hp-mail" href="mailto:${esc(C.email)}?subject=${encodeURIComponent("Help – Annadata Fresh Mart")}">${ICO("mail")}<span><b>${t("hpMail")}</b><small>${esc(C.email)}</small></span><svg class="i ch"><use href="#chev"/></svg></a>
+      <div class="box hp-form"><h5>${t("hpTitle")}</h5><p class="tp-sub">${t("hpSub")}</p>
+      ${os.length ? `<div class="f"><label for="hpOrder">${t("hpOrder")}</label><select id="hpOrder"><option value="">${t("hpNoOrder")}</option>${os.map(o => `<option value="${o.id}">#${o.id} · ${fmt(o.total)} · ${esc(t("st_" + o.status))}</option>`).join("")}</select></div>` : ""}
+      <div class="f" id="fHelp"><label for="hpMsg">${t("hpMsg")}</label><textarea id="hpMsg" rows="4" maxlength="1000" placeholder="${esc(t("reportPh"))}"></textarea><span class="err"></span></div>
+      <button class="btn btn-p btn-block" type="button" data-help-send>${t("hpSend")}</button></div>`;
   } else if (S.accTab === "profile") {
     body = back(t("acProfile")) + `<form id="profForm" class="box" novalidate>
       <div class="f"><label for="pName">${t("name")}</label><input id="pName" autocomplete="name" value="${esc(p.full_name || "")}"></div>
@@ -788,13 +791,13 @@ function renderAccount() {
       <div class="ac-tiles">
         <button type="button" data-tab="orders">${ICO("orders")}<span>${t("acOrders")}</span></button>
         <button type="button" data-tab="wallet">${ICO("wallet")}<span>${t("acWalletS")}</span><em class="num">${fmt(bal)}</em></button>
-        <a href="${wa("Hi Annadata Fresh Mart, I need help with my order.")}" target="_blank" rel="noopener">${ICO("help")}<span>${t("acHelp")}</span></a>
+        <button type="button" data-tab="help">${ICO("help")}<span>${t("acHelp")}</span></button>
       </div>
       <div class="ac-grp"><h6>${t("acInfo")}</h6>${row("home", t("acAddr"), "data-open-addr")}${row("profile", t("acProfile"), 'data-tab="profile"')}${row("orders", t("acOrders"), 'data-tab="orders"')}</div>
       <div class="ac-grp"><h6>${t("acPay")}</h6>${row("wallet", t("acWallet"), 'data-tab="wallet"')}${row("gift", t("acRewards"), 'data-tab="wallet"')}</div>
       <div class="ac-grp"><h6>${t("acOther")}</h6>
         <div class="ac-row">${ICO("lang")}<span>${t("acLang")}</span><div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="${S.lang === "en"}">EN</button><button type="button" data-lang="hi" aria-pressed="${S.lang === "hi"}">हिं</button></div></div>
-        ${row("share", t("acShare"), "data-share-app")}${link("terms", t("acTerms"), "terms.html")}${link("shield", t("acPrivacy"), "privacy.html")}</div>
+        ${row("help", t("acHelp"), 'data-tab="help"')}${row("share", t("acShare"), "data-share-app")}${link("terms", t("acTerms"), "terms.html")}${link("shield", t("acPrivacy"), "privacy.html")}</div>
       <button class="ac-row ac-out" type="button" id="logoutBtn">${ICO("logout")}<span>${t("logout")}</span></button>`;
   }
   b.innerHTML = body;
@@ -823,6 +826,14 @@ function orderCard(o) {
   return `<div class="ord"><div class="t"><b>#${o.id} · <span class="num">${fmt(o.total)}</span></b><span class="chip ${chipCls(o.status)}">${t("st_" + o.status)}${o.status === "delivered" ? " ✓" : ""}</span></div>
     <p>${esc((o.items || []).map(i => `${i.name}${i.opt ? " (" + i.opt + ")" : ""} × ${i.qty}`).join(", "))}</p><p>${esc(when)}</p>${track}${msg}${rev}${rep}</div>`;
 }
+async function sendHelp() {
+  const v = ($("#hpMsg")?.value || "").trim(), oid = Number($("#hpOrder")?.value || 0) || null;
+  if (v.length < 5) return setErr("fHelp", t("reportShort"));
+  const btn = $("[data-help-send]"); btn.disabled = true;
+  const { error } = await sb.rpc("submit_complaint", { p_order: oid, p_message: v });
+  if (error) { setErr("fHelp", errText(error)); btn.disabled = false; return; }
+  toast(t("reportOk")); S.accTab = "home"; renderAccount();
+}
 async function sendReport(id) {
   const v = ($("#repText")?.value || "").trim();
   if (v.length < 5) { $("#repErr").textContent = t("reportShort"); return; }
@@ -831,24 +842,46 @@ async function sendReport(id) {
   S.reportFor = null; toast(t("reportOk")); renderAccount();
 }
 function memberHTML() {
-  const amt = S.memPlan === "parivar" ? 10000 : 5000;
-  const link = `upi://pay?pa=${encodeURIComponent(C.upiId)}&pn=${encodeURIComponent(C.upiName)}&am=${amt}&cu=INR&tn=${encodeURIComponent("Annadata membership")}`;
-  return `<div class="box"><h5>${t("memBuyTitle")}</h5><div class="opts">
-    <label class="opt"><input type="radio" name="plan" value="saathi" ${S.memPlan !== "parivar" ? "checked" : ""}><span><b>${t("memPlanS")}</b></span></label>
-    <label class="opt"><input type="radio" name="plan" value="parivar" ${S.memPlan === "parivar" ? "checked" : ""}><span><b>${t("memPlanP")}</b></span></label></div></div>
-    ${C.upiId ? `<div class="box"><p style="font-size:14.5px;color:var(--ink-2);margin-bottom:10px">${t("memPayNote")}</p>
-      <a class="btn btn-g btn-block" href="${link}">${t("upiPayBtn", { n: amt.toLocaleString("en-IN") })}</a>
-      <div class="f" id="fMRef" style="margin-top:12px"><label for="mRef">${t("upiRef")}</label><input id="mRef" inputmode="numeric" maxlength="22"><span class="err"></span></div>
-      <button class="btn btn-p btn-block" type="button" id="memSubmit">${t("upiRefBtn")}</button></div>`
-    : `<div class="box"><p style="font-size:14.5px;color:var(--ink-2);margin-bottom:12px">${t("memSoon")}</p><a class="btn btn-p btn-block" target="_blank" rel="noopener" href="${wa(`Hi! I want to start the ${S.memPlan === "parivar" ? "Parivar (₹10,000)" : "Saathi (₹5,000)"} membership.`)}"><svg class="i"><use href="#wa"/></svg>${t("memAsk")}</a></div>`}
-    <p class="msg"><a class="linkbtn" href="membership.html">${t("memTerms")}</a> · <button class="linkbtn" type="button" id="memBack">${t("tabWallet")}</button></p>`;
+  const v = S.topAmt || "";
+  return `<div class="box tp"><h5>${t("tpTitle")}</h5><p class="tp-sub">${t("tpSub")}</p>
+    <div class="f" id="fTop"><label for="tpAmt">${t("tpAmt")}</label><div class="tp-in"><span>₹</span><input id="tpAmt" inputmode="numeric" maxlength="5" placeholder="100" value="${esc(String(v))}" autocomplete="off"></div><span class="err"></span></div>
+    <div class="tp-chips">${[100, 200, 500, 1000, 2000].map(n => `<button type="button" data-tp-amt="${n}">+ ₹${n.toLocaleString("en-IN")}</button>`).join("")}</div>
+    <button class="btn btn-p btn-block wl-add" type="button" id="topupPay">${t("tpPay")}</button>
+    <p class="tp-note">🔒 ${t("tpSecure")}</p></div>
+    <p class="msg"><a class="linkbtn" href="membership.html">${t("memTerms")}</a></p>`;
 }
-async function submitMembership() {
-  const ref = $("#mRef").value.replace(/\s/g, "");
-  if (ref.length < 6) return setErr("fMRef", t("upiRef"));
-  const btn = $("#memSubmit"); btn.disabled = true;
-  try { const { error } = await sb.rpc("request_membership", { p_plan: S.memPlan, p_upi_ref: ref }); if (error) throw error; toast(t("memSent")); S.memPlan = null; S.accTab = "wallet"; loadAccount(true); }
-  catch (e) { setErr("fMRef", String(e?.message || "").includes("TOO_MANY") ? t("errRate") : errText(e)); btn.disabled = false; }
+function topAmt() { return Math.round(Number(($("#tpAmt")?.value || "").replace(/\D/g, ""))) || 0; }
+let topping = false;
+async function startTopup() {
+  const amt = topAmt();
+  if (amt < 100) return setErr("fTop", t("tpMin"));
+  if (amt > 50000) return setErr("fTop", t("tpMax"));
+  setErr("fTop", ""); if (topping) return; topping = true;
+  const btn = $("#topupPay"); btn.disabled = true; btn.innerHTML = `<span class="spin"></span>${t("payOpening")}`;
+  const reset = () => { topping = false; const b = $("#topupPay"); if (b) { b.disabled = false; b.textContent = t("tpPay"); } };
+  try {
+    if (!C.razorpay) throw new Error("PAYMENT_NOT_CONFIGURED");
+    const [d] = await Promise.all([fnCall("wallet-topup", { action: "start", amount: amt }), loadRazorpay()]);
+    const rz = new window.Razorpay({
+      key: d.key, order_id: d.rzp_order_id, amount: d.amount, currency: "INR",
+      name: "Annadata Fresh Mart", description: t("tpDesc", { n: amt.toLocaleString("en-IN") }),
+      image: new URL("assets/icon-192.png", location.href).href,
+      prefill: { name: d.name || "", contact: d.phone || "", email: d.email || "" },
+      notes: { annadata_topup: String(d.topup_id) }, theme: { color: "#1F4D2B" },
+      handler: async r => {
+        try { await fnCall("wallet-topup", { action: "verify", topup_id: d.topup_id, ...r }); toast(t("tpDone", { n: amt.toLocaleString("en-IN") })); S.memPlan = null; S.topAmt = ""; S.accTab = "wallet"; S.rw = null; loadAccount(true); refreshRewardsQuiet && refreshRewardsQuiet(); }
+        catch { toast(t("payVerifyErr")); }
+        reset();
+      },
+      modal: { ondismiss: () => { reset(); toast(t("payCancelled")); } }
+    });
+    rz.on("payment.failed", () => toast(t("payFailed")));
+    rz.open();
+  } catch (e) {
+    reset();
+    const c = e.code || e.message || "";
+    setErr("fTop", c === "PAYMENT_NOT_CONFIGURED" ? t("tpOff") : c === "TOO_MANY" ? t("errRate") : c === "RZP_LOAD" || !navigator.onLine ? t("errNet") : t("payStartErr"));
+  }
 }
 async function saveProfile() {
   const phone = $("#pPhone").value.replace(/\D/g, "");
@@ -886,9 +919,9 @@ const PI = id => (window.PINFO || {})[id];
 function pic(p, cls = "", w = 300, lazy = true) {
   const info = PI(p.id), alt = esc(pname(p));
   if (!info) return `<img src="assets/${esc(p.image || "logo-badge.png")}" alt="${alt}" ${lazy ? 'loading="lazy"' : ""} width="${w}" height="${w}"${cls ? ` class="${cls}"` : ""}>`;
-  return `<picture><source type="image/webp" srcset="assets/products/${info.img}.webp?v=2"><img src="assets/products/${info.img}.jpg?v=2" alt="${alt}" ${lazy ? 'loading="lazy" decoding="async"' : ""} width="${w}" height="${w}"${cls ? ` class="${cls}"` : ""}></picture>`;
+  return `<picture><source type="image/webp" srcset="assets/products/${info.img}.webp?v=3"><img src="assets/products/${info.img}.jpg?v=3" alt="${alt}" ${lazy ? 'loading="lazy" decoding="async"' : ""} width="${w}" height="${w}"${cls ? ` class="${cls}"` : ""}></picture>`;
 }
-const imgSrc = p => PI(p.id) ? `assets/products/${PI(p.id).img}.jpg?v=2` : `assets/${p.image}?v=2`;
+const imgSrc = p => PI(p.id) ? `assets/products/${PI(p.id).img}.jpg?v=3` : `assets/${p.image}?v=3`;
 S.pdp = null; S.pdpOpt = {};
 function openPdp(id, push = true) {
   const p = S.products.find(x => x.id === id); if (!p) return;
@@ -1061,7 +1094,7 @@ function renderChips() {
   const el = $("#chipRow"); if (!el) return;
   const cnt = id => id === "all" ? S.products.length : id === "farm" ? S.products.filter(p => p.farm).length : S.products.filter(p => p.category === id).length;
   const sc = S.home && S.home.scratch && S.home.scratch.active ? `<button type="button" class="chip2" data-scr-info><span class="im e">🎁</span>${t("chipScratch")}</button>` : "";
-  el.innerHTML = sc + window.CATS.filter(c => cnt(c.id) > 0).map(c => `<button type="button" class="chip2" data-cat="${c.id}"><span class="im"><img src="assets/${c.img}?v=2" alt="" loading="lazy" width="72" height="72"></span>${esc(c[S.lang])}</button>`).join("");
+  el.innerHTML = sc + window.CATS.filter(c => cnt(c.id) > 0).map(c => `<button type="button" class="chip2" data-cat="${c.id}"><span class="im"><img src="assets/${c.img}?v=3" alt="" loading="lazy" width="72" height="72"></span>${esc(c[S.lang])}</button>`).join("");
 }
 function offerInfo(of) {
   let price = 0, mrp = 0; const lines = [];
@@ -1151,7 +1184,7 @@ async function openScratch() {
     <div class="scbox"><div class="scprize"><span class="em">${PRIZE_EMOJI[r.prize] || "🎁"}</span><small>${t("scYouWon")}</small><b>${esc(r["label_" + S.lang] || r.label_en)}</b><span class="no">${t("scCardNo", { n: r.card_no })}</span></div>${already ? "" : `<canvas id="scCanvas" tabindex="0" aria-label="${esc(t("scHint"))}"></canvas>`}</div>
     <div id="scAfter"${already ? "" : " hidden"}><p class="sc-note" style="font-size:15px;color:var(--ink)">${prizeNote(r.prize)}</p>
       <div class="sc-acts"><button class="btn btn-g btn-block" type="button" data-scr-share>📤 ${t("shareBtn")}</button>
-      <div class="row2"><a class="btn btn-w" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(shareText(r))}">WhatsApp</a><button class="btn btn-w" type="button" data-scr-dl>${t("shareDl")}</button></div>
+      <button class="btn btn-w btn-block" type="button" data-scr-dl>${t("shareDl")}</button>
       <button class="btn btn-p btn-block" type="button" data-close data-goto-shop>${t("startShopping")}</button></div>
       <p class="sc-note">${t("scTerms")} <a href="offer.html">${t("fOffer")}</a></p></div>`;
   S.accData = null;
@@ -1259,9 +1292,9 @@ async function shareWin(download) {
   if (blob) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "annadata-jeet.png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
   if (!download) {
     if (navigator.share) { try { await navigator.share({ text, url: shareUrl() }); track("share_win", "text"); return; } catch (e) { if (e && e.name === "AbortError") return; } }
-    open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
+    try { await navigator.clipboard.writeText(text + " " + shareUrl()); toast(t("copied")); } catch {}
   }
-  track("share_win", download ? "download" : "wa");
+  track("share_win", download ? "download" : "copy");
 }
 /* wallet + prize credit at checkout (server decides the final numbers) */
 function deductions(tt) {
@@ -1318,7 +1351,7 @@ function delAddr(id) {
 function addrCard(a, on) {
   const ic = a.label === "work" ? "work" : a.label === "other" ? "pin" : "home";
   return `<div class="ad-item${on ? " on" : ""}"><button class="ad-main" type="button" data-ad-sel="${esc(a.id)}"><span class="ad-ic">${ICO(ic)}${on ? `<i>${t("adHere")}</i>` : ""}</span><span class="ad-bd"><b>${t("adL_" + (a.label || "home"))}</b><span class="ad-tx">${esc(addrText(a))}${a.landmark ? ", " + esc(a.landmark) : ""}</span>${a.phone ? `<small>${t("phone")}: <b>${esc(a.phone)}</b></small>` : ""}</span>${on ? `<span class="ad-ok"><svg class="i"><use href="#check"/></svg></span>` : ""}</button>
-  <div class="ad-acts"><button type="button" data-ad-edit="${esc(a.id)}">${t("adEdit")}</button><button type="button" data-ad-del="${esc(a.id)}">${t("adDel")}</button><a href="https://wa.me/?text=${encodeURIComponent(addrText(a) + (a.landmark ? ", " + a.landmark : ""))}" target="_blank" rel="noopener">${t("adShare")}</a></div></div>`;
+  <div class="ad-acts"><button type="button" data-ad-edit="${esc(a.id)}">${t("adEdit")}</button><button type="button" data-ad-del="${esc(a.id)}">${t("adDel")}</button><button type="button" data-ad-share="${esc(a.id)}">${t("adShare")}</button></div></div>`;
 }
 function openAddr(mode, id, keep) {
   if (!keep) S.adDraft = null;
@@ -1343,7 +1376,6 @@ function openAddr(mode, id, keep) {
     <div class="ad-card">
       <button class="ad-row ad-cur" type="button" data-ad-locate="list">${ICO("pin")}<span><b>${t("adUseLoc")}</b><small id="adLocMsg">${t("adLocSub")}</small></span><svg class="i ch"><use href="#chev"/></svg></button>
       <button class="ad-row ad-add" type="button" data-ad-new>${ICO("plus")}<span><b>${t("adAdd")}</b></span><svg class="i ch"><use href="#chev"/></svg></button>
-      <a class="ad-row" href="https://wa.me/?text=${encodeURIComponent(t("adReqMsg"))}" target="_blank" rel="noopener"><span class="ico wa-ic">${SOC.whatsapp.svg}</span><span><b>${t("adReq")}</b></span><svg class="i ch"><use href="#chev"/></svg></a>
     </div>
     ${l.length ? `<h4 class="ad-h">${t("adSaved")}</h4><div id="adList">${l.map(a => addrCard(a, cur && cur.id === a.id)).join("")}</div>` : `<p class="ad-none">${t("adNone")}</p>`}`;
     $("#adQ").addEventListener("input", e => { const q = e.target.value.trim().toLowerCase(); $$("#adList .ad-item").forEach(x => { x.hidden = !!q && !x.textContent.toLowerCase().includes(q); }); });
@@ -1422,7 +1454,10 @@ document.addEventListener("click", e => {
   if ("adLocate" in d) return adLocate(d.adLocate === "form");
   if ("adSave" in d) return saveAddr(d.adSave);
   if ("adBack" in d) return openAddr("list");
-  if ("shareApp" in d) { e.preventDefault(); const u = location.origin + location.pathname, m = t("shareMsg"); if (navigator.share) navigator.share({ title: "Annadata Fresh Mart", text: m, url: u }).catch(() => {}); else open(`https://wa.me/?text=${encodeURIComponent(m + " " + u)}`, "_blank"); return; }
+  if (d.tpAmt) { const inp = $("#tpAmt"); inp.value = (topAmt() + Number(d.tpAmt)); S.topAmt = inp.value; setErr("fTop", ""); return; }
+  if (d.adShare) { const a = AD.list().find(x => x.id === d.adShare); if (!a) return; const txt = addrText(a) + (a.landmark ? ", " + a.landmark : ""); if (navigator.share) navigator.share({ text: txt }).catch(() => {}); else navigator.clipboard.writeText(txt).then(() => toast(t("copied")), () => {}); return; }
+  if ("helpSend" in d) return sendHelp();
+  if ("shareApp" in d) { e.preventDefault(); const u = location.origin + location.pathname, m = t("shareMsg"); if (navigator.share) navigator.share({ title: "Annadata Fresh Mart", text: m, url: u }).catch(() => {}); else navigator.clipboard.writeText(m + " " + u).then(() => toast(t("copied")), () => {}); return; }
   if ("memStart" in d) { S.memPlan = "saathi"; return renderAccount(); }
   if ("login" in d) { closeLayer($("#accDrawer")); return openLogin(); }
   if (d.tab) { S.accTab = d.tab; S.memPlan = null; return renderAccount(); }
@@ -1442,7 +1477,7 @@ document.addEventListener("click", e => {
     case "changeEmail": S.loginStep = "start"; return renderLogin();
     case "logoutBtn": return logout();
     case "accRetry": return loadAccount(true);
-    case "memSubmit": return submitMembership();
+    case "topupPay": return startTopup();
     case "memBack": S.memPlan = null; S.accTab = "wallet"; return renderAccount();
     case "installBtn": case "ibBtn": return doInstall();
     case "instNowBtn": return promptInstall();

@@ -903,15 +903,32 @@ body.has-cart .wa{bottom:96px}
 .wl-add{min-height:54px;font-size:18px;border-radius:14px;background:#2f8a3a;margin-bottom:16px}
 .wl-add:hover{background:#22712c}
 
-/* ================= Winter banner, richer ================= */
-.fest.t-winter{--c:#FFE08A;background:radial-gradient(90% 120% at 85% 10%,rgba(160,220,255,.35) 0,transparent 55%),radial-gradient(70% 90% at 10% 100%,rgba(78,154,62,.55) 0,transparent 60%),linear-gradient(135deg,#0b2a3d 0,#123f4f 45%,#1b5a3a 100%)}
-.fest.t-winter::before{content:"";position:absolute;left:-5%;right:-5%;bottom:-38px;height:90px;background:radial-gradient(60% 100% at 30% 100%,rgba(255,255,255,.95) 0 55%,transparent 56%),radial-gradient(55% 90% at 78% 100%,rgba(240,248,255,.92) 0 55%,transparent 56%);z-index:1;pointer-events:none;filter:blur(.4px)}
-.fest.t-winter::after{content:"";position:absolute;right:28%;top:-30px;width:180px;height:180px;background:url(assets/ic/snow.png) center/contain no-repeat;opacity:.22;animation:spin 40s linear infinite;z-index:1;pointer-events:none}
-@keyframes spin{to{transform:rotate(360deg)}}
-.fest.t-winter .fest-tag{background:rgba(255,255,255,.18);backdrop-filter:blur(4px)}
-.fest.t-winter h1{background:linear-gradient(180deg,#fff 30%,#D8F0FF);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 4px 14px rgba(0,0,0,.25))}
-.fest.t-winter .fx i{color:#fff;text-shadow:0 0 8px rgba(255,255,255,.8)}
-.fest.t-winter .fest-pics img{border-radius:50%;border:5px solid #fff;background:#fff;box-shadow:0 0 0 6px rgba(255,255,255,.18),0 20px 34px -12px rgba(0,0,0,.55)}
+/* ================= Winter banner: snowy night-to-dawn landscape ================= */
+.fest.t-winter{--c:#FFE08A;background:#1f4f78 url(assets/winter-scene.svg?v=1) center bottom/cover no-repeat}
+.fest.t-winter::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,28,48,.55) 0,rgba(8,28,48,.25) 45%,transparent 70%);z-index:1;pointer-events:none}
+.fest.t-winter::after{content:"";position:absolute;right:1.5%;bottom:2px;width:96px;height:96px;background:url(assets/ic/snowman.png) center/contain no-repeat;z-index:3;pointer-events:none;filter:drop-shadow(0 6px 6px rgba(20,50,80,.35))}
+.fest.t-winter .fest-tag{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.35);backdrop-filter:blur(4px)}
+.fest.t-winter h1{color:#fff;text-shadow:0 2px 0 rgba(160,205,235,.55),0 6px 22px rgba(0,20,40,.45)}
+.fest.t-winter p{text-shadow:0 1px 10px rgba(0,20,40,.6)}
+.fest.t-winter .fx i{color:#fff;opacity:.9;text-shadow:0 0 8px rgba(255,255,255,.9)}
+.fest.t-winter .fest-pics img{border-radius:50%;border:5px solid #fff;background:#fff;box-shadow:0 0 0 6px rgba(255,255,255,.2),0 20px 34px -12px rgba(0,20,40,.6)}
 .fest.t-winter .fest-cta{background:linear-gradient(180deg,#FFE9A8,#F3C14B)}
+.fest.t-winter .fest-pics::before{content:"";position:absolute;left:-14px;top:-18px;width:62px;height:62px;background:url(assets/ic/snowcloud.png) center/contain no-repeat;z-index:3;animation:fpFloat 7s ease-in-out infinite}
+@media (max-width:900px){.fest.t-winter::after{width:64px;height:64px;right:6px;bottom:0}.fest.t-winter .fest-pics::before{width:40px;height:40px;left:-8px;top:-12px}}
 
 .hint .hint-ic{width:40px;height:40px;flex:none;object-fit:contain}
+
+/* wallet top-up + help */
+.tp h5,.hp-form h5{font:700 19px Mukta;margin-bottom:2px}
+.tp-sub{color:var(--ink-2);font-size:14.5px;margin-bottom:12px}
+.tp-in{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:14px;padding:0 14px;background:#fff;height:58px}
+.tp-in:focus-within{border-color:var(--forest);box-shadow:0 0 0 3px rgba(31,77,43,.12)}
+.tp-in span{font:700 26px Mukta;color:var(--ink-2)}
+.tp-in input{border:0;outline:0;font:700 28px Mukta;width:100%;background:transparent;color:var(--ink);padding:0}
+.tp-chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
+.tp-chips button{border:1.5px solid #CFE3C6;background:#F2F8EE;color:#1f6b28;border-radius:99px;padding:7px 14px;font-weight:700;font-size:14.5px}
+.tp-note{font-size:13.5px;color:var(--ink-3);text-align:center;margin-top:-6px}
+.hp-mail{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid var(--line-2);border-radius:16px;padding:14px 16px;margin-bottom:14px;color:var(--ink)}
+.hp-mail>span{flex:1}.hp-mail b{display:block;font-size:17px}.hp-mail small{color:var(--ink-3);font-size:14px}
+.hp-mail .ch{transform:rotate(-90deg);width:18px;height:18px;color:var(--ink-3)}
+.hp-form select{width:100%;height:48px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:#fff;font-size:15.5px}

@@ -284,7 +284,7 @@ async function complaints() {
   const { data, error } = await sb.from("complaints").select("*").order("created_at", { ascending: false }).limit(100);
   if (error) return $("#body").innerHTML = `<p class="err">${esc(error.message)}</p>`;
   const ppl = await names(data.map(c => c.user_id));
-  $("#body").innerHTML = data.length ? data.map(c => { const p = ppl[c.user_id] || {}; return `<div class="card"><div class="row"><span class="b">Order #${c.order_id} · ${esc(p.full_name || p.email || "")}</span><span class="badge ${c.status === "open" ? "w" : ""}">${c.status === "open" ? "Khuli" : "Hal ho gayi"}</span></div>
+  $("#body").innerHTML = data.length ? data.map(c => { const p = ppl[c.user_id] || {}; return `<div class="card"><div class="row"><span class="b">${c.order_id ? "Order #" + c.order_id : "General"} · ${esc(p.full_name || p.email || "")}</span><span class="badge ${c.status === "open" ? "w" : ""}">${c.status === "open" ? "Khuli" : "Hal ho gayi"}</span></div>
     <p style="margin:8px 0">${esc(c.message)}</p><div class="sub">${dt(c.created_at)}${p.phone ? ` · <a href="tel:+91${esc(p.phone)}">${esc(p.phone)}</a>` : ""}</div>
     ${c.status === "open" ? `<button class="btn s g" style="margin-top:8px" onclick="resolveC(${c.id})">Hal ho gaya</button>` : ""}</div>`; }).join("") : `<p class="sub">Koi shikayat nahi 🎉</p>`;
 }

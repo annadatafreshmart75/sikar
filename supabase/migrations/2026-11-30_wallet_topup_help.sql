@@ -1,0 +1,6 @@
+-- Applied 30 Nov 2026 via Supabase MCP
+-- 1) wallet top-up any amount (min ₹100) via Razorpay: wallet_topups table + credit_topup()
+-- 2) complaints.order_id optional (general help), submit_complaint accepts null order
+-- 3) products: guests read active products without calling is_admin() (anon could not execute it -> 401)
+-- 4) catalog: deactivated co, cg, cl, bt, sr, sy, sg, kk, kc; cn renamed "Green Cucumber"; chappan kaddu got a 5 kg option
+-- See edge functions: supabase/functions/wallet-topup, razorpay-webhook (top-up crediting)

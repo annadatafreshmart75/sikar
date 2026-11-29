@@ -5,6 +5,10 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
     if (!keyReady()) return json({ error: "PAYMENT_NOT_CONFIGURED" }, 503);
+    if (req.method === "GET") {   // health check: which mode, and do the keys work (no secrets returned)
+      const ok = await rzp("/orders?count=1").then(() => true).catch(() => false);
+      return json({ mode: KEY_ID.startsWith("rzp_live_") ? "live" : KEY_ID.startsWith("rzp_test_") ? "test" : "unknown", keys_work: ok });
+    }
     const user = await getUser(req);
     if (!user) return json({ error: "LOGIN_REQUIRED" }, 401);
     const { order_id } = await req.json().catch(() => ({}));

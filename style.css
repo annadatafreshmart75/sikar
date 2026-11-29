@@ -727,3 +727,37 @@ body.has-cart .wa{bottom:110px}
 .rev a{font-weight:700}
 .ofs ol{padding-left:20px;margin:8px 0 12px;font-size:15px}.ofs li{margin:4px 0}
 .ofs table{width:100%;border-collapse:collapse;font-size:14.5px;margin:6px 0 10px}.ofs td{padding:6px 4px;border-bottom:1px solid var(--line-2)}.ofs td:last-child{text-align:right;font-weight:700}
+
+/* ---- Trust strip inside home top (compact cards) ---- */
+.band.band-in{background:none;color:var(--ink);display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0 6px}
+.band.band-in .b{background:var(--paper);border:1px solid var(--line-2);border-radius:16px;padding:14px 16px;gap:12px;align-items:center;box-shadow:0 1px 2px rgba(31,77,43,.04)}
+.band.band-in b{color:var(--forest);font-size:15.5px;margin:0}
+.band.band-in .b>span>span{color:var(--ink-3);font-size:13.5px}
+.band.band-in svg{color:var(--leaf);width:22px;height:22px;margin:0;flex:none;background:var(--leaf-soft);padding:9px;box-sizing:content-box;border-radius:12px}
+@media (max-width:900px){.band.band-in{grid-template-columns:repeat(2,1fr);gap:10px}.band.band-in .b{padding:12px}}
+
+/* ---- Contact section (premium, real brand logos) ---- */
+.contact{background:radial-gradient(120% 90% at 100% 0,#24533A 0,#163a20 55%,#10291A 100%);color:#EAF2E2;padding:72px 0 64px;margin-top:40px;position:relative;overflow:hidden}
+.contact::after{content:"";position:absolute;right:-120px;bottom:-160px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(227,194,126,.16),transparent 70%);pointer-events:none}
+.ct-eye{display:inline-flex;align-items:center;gap:10px;color:#E3C27E;font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:13.5px}
+.ct-eye i{width:28px;height:3px;border-radius:3px;background:#E3C27E}
+.ct-h{font:600 clamp(34px,5vw,56px)/1.05 Fraunces,serif;color:#fff;margin:10px 0 10px}
+.ct-h em{font-style:normal;color:#E3C27E}
+.ct-sub{color:#C9D8C3;max-width:560px;font-size:17px;margin-bottom:30px}
+.ct-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;max-width:860px}
+.ct-row{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;max-width:860px;margin-top:16px}
+.ct-card{display:flex;align-items:center;gap:16px;padding:18px 20px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(6px);transition:transform .25s var(--ease),background .25s,border-color .25s;min-width:0;position:relative;z-index:1}
+a.ct-card:hover{transform:translateY(-3px);background:rgba(255,255,255,.1);border-color:rgba(227,194,126,.5)}
+.ct-card b{display:block;color:#fff;font-size:17.5px;line-height:1.2}
+.ct-card small{display:block;color:#B9CBB3;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ct-card>div{min-width:0;flex:1}
+.ct-ic{width:52px;height:52px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none;box-shadow:0 6px 16px -6px rgba(0,0,0,.4)}
+.ct-ic svg{width:30px;height:30px}
+.ct-ic.ct-clock{background:#F6EBD3;color:var(--forest)}
+.ct-ic.ct-clock .i{width:26px;height:26px}
+.ct-go{color:#E3C27E;width:20px;height:20px;opacity:.7;flex:none}
+.ct-wide small{letter-spacing:.1em;text-transform:uppercase;font-size:12.5px}
+.ct-wide b{font-size:18px;margin-top:2px}
+.ct-mail{display:block;color:#fff;font-size:18px;font-weight:700;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:4px;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:760px){.ct-grid,.ct-row{grid-template-columns:1fr}.contact{padding:52px 0 48px}}
+footer{margin-top:0}

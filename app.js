@@ -93,7 +93,7 @@ function applyLang() {
   $$("[data-t-html]").forEach(el => { el.innerHTML = t(el.dataset.tHtml); });
   $$("[data-ph]").forEach(el => { el.placeholder = t(el.dataset.ph); });
   $$(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === S.lang)));
-  $("#nextSlot").textContent = new Date().getHours() < C.eveningCutoffHour ? t("nextToday") : t("nextTomorrow");
+  $("#nextSlot").textContent = new Date().getHours() < (C.morningCutoffHour ?? 9) ? t("nextToday") : t("nextTomorrow");
   renderFaq(); renderCats(); renderGrid(); renderCartUI(); renderHarvest(); renderSocial(); renderHomeTop();
   if ($("#offerSheet").classList.contains("open")) openOfferInfo();
   if ($("#cartDrawer").classList.contains("open")) renderDrawer();
@@ -195,22 +195,36 @@ function renderHarvest() {
 function renderFaq() {
   $("#faqList").innerHTML = window.FAQ.map((f, i) => `<details${i === 0 ? " open" : ""}><summary>${esc(f[S.lang][0])}<svg class="i"><use href="#chev"/></svg></summary><p>${esc(f[S.lang][1])}</p></details>`).join("");
 }
+const SOC = {
+  instagram: { n: "Instagram", svg: '<svg viewBox="0 0 24 24"><defs><radialGradient id="igg" cx="30%" cy="107%" r="150%"><stop offset="0" stop-color="#fdf497"/><stop offset=".05" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/><stop offset=".6" stop-color="#d6249f"/><stop offset=".9" stop-color="#285AEB"/></radialGradient></defs><rect width="24" height="24" rx="6" fill="url(#igg)"/><rect x="5.5" y="5.5" width="13" height="13" rx="4" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="12" r="3.1" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="16.4" cy="7.6" r="1.05" fill="#fff"/></svg>' },
+  facebook: { n: "Facebook", svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#1877F2"/><path fill="#fff" d="M15.1 12.9l.4-2.8h-2.7V8.3c0-.8.4-1.5 1.6-1.5h1.2V4.4s-1.1-.2-2.2-.2c-2.2 0-3.7 1.4-3.7 3.9v2.1H7.3v2.8h2.4V20c.5.1 1 .1 1.5.1s1-.04 1.5-.1v-7.1h2.4z"/></svg>' },
+  youtube: { n: "YouTube", svg: '<svg viewBox="0 0 24 24"><rect x="1" y="4.5" width="22" height="15" rx="4.5" fill="#FF0000"/><path fill="#fff" d="M10 8.7v6.6l5.6-3.3z"/></svg>' },
+  whatsapp: { n: "WhatsApp", svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#25D366"/><path fill="#fff" d="M12 4.6a7.3 7.3 0 0 0-6.3 11l-1 3.8 3.9-1A7.3 7.3 0 1 0 12 4.6zm0 13.3a6 6 0 0 1-3.1-.9l-.2-.1-2.3.6.6-2.2-.2-.2A6 6 0 1 1 12 17.9zm3.3-4.5c-.2-.1-1.1-.5-1.2-.6-.2-.1-.3-.1-.4.1l-.6.7c-.1.1-.2.1-.4 0a4.9 4.9 0 0 1-2.4-2.1c-.2-.3.2-.3.5-1 .1-.1 0-.2 0-.3l-.5-1.3c-.1-.3-.3-.3-.4-.3h-.4a.7.7 0 0 0-.5.3 2.2 2.2 0 0 0-.7 1.6 3.8 3.8 0 0 0 .8 2 8.7 8.7 0 0 0 3.3 2.9c1.2.5 1.7.6 2.3.5.4-.1 1.1-.5 1.3-.9s.2-.8.1-.9l-.4-.1z"/></svg>' },
+  gmail: { svg: '<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#fff"/><path fill="#4285F4" d="M3.5 18.5h3V11L2 7.6v9.4c0 .8.7 1.5 1.5 1.5z"/><path fill="#34A853" d="M17.5 18.5h3c.8 0 1.5-.7 1.5-1.5V7.6L17.5 11z"/><path fill="#FBBC04" d="M17.5 6.4V11L22 7.6V6c0-1.4-1.6-2.2-2.7-1.4z"/><path fill="#EA4335" d="M6.5 11V6.4L12 10.5l5.5-4.1V11L12 15.1z"/><path fill="#C5221F" d="M2 6v1.6L6.5 11V6.4L4.7 5C3.6 4.2 2 5 2 6z"/></svg>' }
+};
+const handle = u => { try { const p = new URL(u).pathname.replace(/\/+$/, "").split("/").filter(Boolean).pop(); return p ? (p.startsWith("@") ? p : "@" + p) : u; } catch { return u; } };
 function renderSocial() {
-  const items = [];
-  if (C.instagram) items.push(`<li><a href="${esc(C.instagram)}" target="_blank" rel="noopener">Instagram</a></li>`);
-  if (C.facebook) items.push(`<li><a href="${esc(C.facebook)}" target="_blank" rel="noopener">Facebook</a></li>`);
-  items.push(`<li><a href="${wa("Hi Annadata Fresh Mart!")}" target="_blank" rel="noopener">WhatsApp</a></li>`);
-  $("#socialList").innerHTML = items.join("");
+  const waNum = String(C.whatsapp || "").replace(/^91/, "");
+  const cards = [];
+  if (C.instagram) cards.push(["instagram", C.instagram, handle(C.instagram)]);
+  if (C.facebook) cards.push(["facebook", C.facebook, "Annadata Fresh Mart"]);
+  if (C.youtube) cards.push(["youtube", C.youtube, handle(C.youtube)]);
+  cards.push(["whatsapp", wa("Hi Annadata Fresh Mart!"), waNum.replace(/(\d{5})(\d{5})/, "$1 $2")]);
+  const g = $("#ctGrid");
+  if (g) g.innerHTML = cards.map(([k, href, sub]) => `<a class="ct-card" href="${esc(href)}" target="_blank" rel="noopener"><span class="ct-ic">${SOC[k].svg}</span><div><b>${SOC[k].n}${k === "whatsapp" ? " Business" : ""}</b><small>${esc(sub)}</small></div><svg class="i ct-go"><use href="#arrow"/></svg></a>`).join("");
+  const m = $("#ctMail");
+  if (m) m.innerHTML = C.email ? `<span class="ct-ic">${SOC.gmail.svg}</span><div><small>${t("ctMailL")}</small><a class="ct-mail" href="mailto:${esc(C.email)}">${esc(C.email)}</a></div>` : "";
+  if (m) m.hidden = !C.email;
   $("#waFab").href = wa("Hi Annadata Fresh Mart! I want to order vegetables.");
-  $("#mapLink").href = C.mapLink;
 }
 
 /* ---------------- slots ---------------- */
 function slotOptions() {
   const now = new Date(), d = n => { const x = new Date(now); x.setDate(x.getDate() + n); return x.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }); };
   const list = [];
-  if (now.getHours() < C.eveningCutoffHour) list.push({ v: `${d(0)}, 6–8 PM`, l: t("slotToday") });
-  list.push({ v: `${d(1)}, 6–8 AM`, l: t("slotMorning") }, { v: `${d(1)}, 6–8 PM`, l: t("slotTomEve") });
+  const hrs = C.deliveryHours || "7 AM – 12 PM";
+  if (now.getHours() < (C.morningCutoffHour ?? 9)) list.push({ v: `${d(0)}, ${hrs}`, l: t("slotToday") });
+  list.push({ v: `${d(1)}, ${hrs}`, l: t("slotMorning") });
   return list;
 }
 const slotShort = () => slotOptions()[0].l;
@@ -243,7 +257,7 @@ function totals() {
   let sub = 0, mrp = 0, count = 0, kit = false;
   for (const [key, q] of Object.entries(S.cart)) {
     const info = lineInfo(key); if (!info) continue;
-    sub += info.o.price * q; mrp += (info.o.mrp || info.o.price) * q; count += q; kit = kit || !!info.p.kit;
+    sub += info.o.price * q; mrp += (info.o.mrp || info.o.price) * q; count += q; kit = false;
   }
   const q = S.quote && S.quote.sub === sub ? S.quote : null;
   const fee = sub === 0 ? 0 : q ? q.fee : (freeLeft() > 0 || sub >= C.freeDeliveryAbove ? 0 : C.deliveryCharge);
@@ -268,7 +282,7 @@ function openSheet(pid) { sheetPid = pid; renderSheet(pid); openLayer($("#optShe
 function renderSheet(pid) {
   const p = S.products.find(x => x.id === pid); if (!p) return;
   $("#optTitle").textContent = pname(p);
-  $("#optSub").textContent = p.kit ? t("kitNote") : t("chooseQty");
+  $("#optSub").textContent = t("chooseQty");
   $("#optList").innerHTML = p.options.map(o => {
     const key = p.id + "|" + o.k, q = S.cart[key] || 0, off = pct(o);
     return `<div class="opt2"><img src="${imgSrc(p)}" alt=""><div class="on"><b>${esc(oname(o))}</b>${off ? `<em>${off}% ${t("off")}</em>` : ""}</div>
@@ -327,7 +341,7 @@ function renderDrawer() {
       const { p, o } = lineInfo(key);
       return `<div class="line"><img src="${imgSrc(p)}" alt=""><div><b>${esc(pname(p))}</b><small>${esc(oname(o))}</small><div class="lp num">${fmt(o.price * q)}${o.mrp > o.price ? `<s>${fmt(o.mrp * q)}</s>` : ""}</div></div>
         <div class="stp"><button type="button" data-dec="${key}" aria-label="−">−</button><span class="num">${q}</span><button type="button" data-inc="${key}" aria-label="+">+</button></div></div>`;
-    }).join("") + `</div>` + (tt.kit ? `<div class="kit"><svg class="i"><use href="#gift"/></svg>${t("kitLine")}<em>${t("free")}</em></div>` : "") + bill;
+    }).join("") + `</div>` + bill;
     foot.innerHTML = `<button class="btn btn-p btn-block" type="button" id="toCheckout">${S.session ? t("proceed") : t("loginToOrder")} · <span class="num">${fmt(tt.total)}</span></button>
       <p class="msg"><a class="linkbtn" href="${wa(waOrderText())}" target="_blank" rel="noopener">${t("orWhatsApp")}</a></p>`;
     return;
@@ -453,7 +467,7 @@ function waOrderText(order) {
     : Object.entries(S.cart).map(([key, q]) => { const { p, o } = lineInfo(key); return `• ${p.name_en} (${o.en}) × ${q} = ₹${o.price * q}`; });
   const tt = order ? { sub: order.subtotal, fee: order.fee, total: order.total } : totals();
   return `🥬 *${order ? "Order #" + order.id : "New order"} – Annadata Fresh Mart*\n\n${lines.join("\n")}\n\nItems: ₹${tt.sub}\nDelivery: ${tt.fee ? "₹" + tt.fee : "FREE"}\n*Total: ₹${tt.total}*` +
-    (order ? `\n\nName: ${order.name}\nPhone: ${order.phone}\nAddress: ${order.address}\nSlot: ${order.slot}\nPayment: ${order.pay}` : "\n\nName:\nAddress:\nSlot (6–8 AM / 6–8 PM):");
+    (order ? `\n\nName: ${order.name}\nPhone: ${order.phone}\nAddress: ${order.address}\nSlot: ${order.slot}\nPayment: ${order.pay}` : "\n\nName:\nAddress:\nSlot (7 AM–12 PM):");
 }
 function setErr(id, msg) { const f = $("#" + id); f.classList.toggle("bad", !!msg); f.querySelector(".err").textContent = msg || ""; }
 let placing = false;
@@ -738,7 +752,7 @@ function renderAccount() {
   if (!S.session) { b.innerHTML = `<div class="empty"><svg class="i"><use href="#user"/></svg><p>${t("loginSub")}</p><button class="btn btn-p" type="button" data-login style="margin-top:14px">${t("loginTitle")}</button></div>`; return; }
   const p = S.profile || {}, nm = p.full_name || (p.email || "").split("@")[0];
   const head = `<div class="acc-hd"><span class="avatar">${esc((nm || "A")[0].toUpperCase())}</span><div><b>${esc(nm)}</b><small>${esc(p.email || S.session.user.email || "")}</small></div></div>
-    <div class="bal"><div><small>${t("balance")}</small><b class="num">${fmt(S.rw ? S.rw.wallet : p.balance || 0)}</b></div><button class="btn btn-g" style="min-height:42px;padding:0 16px;font-size:15px" type="button" data-mem-start>${t("memBtn")}</button></div>
+    <div class="bal"><div><small>${t("balance")}</small><b class="num">${fmt(S.rw ? S.rw.wallet : p.balance || 0)}</b></div></div>
     <div class="tabs" role="tablist">${["orders", "wallet", "profile"].map(k => `<button type="button" role="tab" data-tab="${k}" aria-selected="${S.accTab === k}">${t("tab" + k[0].toUpperCase() + k.slice(1))}</button>`).join("")}</div>`;
   let body = "";
   if (S.memPlan) body = memberHTML();
@@ -1004,7 +1018,7 @@ function pickBanner() {
 }
 function renderHomeTop() {
   const fest = $("#fest"); if (!fest) return;
-  const b = pickBanner() || { theme: "farm", en_title: "Fresh from our farm", hi_title: "हमारे खेत से ताज़ा", en_sub: t("heroLead"), hi_sub: t("heroLead") };
+  const b = pickBanner() || { theme: "farm", en_title: "Fresh every morning", hi_title: "हर सुबह ताज़ा", en_sub: t("heroLead"), hi_sub: t("heroLead") };
   const key = THEMES[b.theme] ? b.theme : "farm", th = THEMES[key];
   fest.className = "fest t-" + key;
   $("#festTag").textContent = b[S.lang + "_tag"] || th.tag[S.lang];
@@ -1016,7 +1030,7 @@ function renderHomeTop() {
     fx.dataset.k = key; fx.className = "fx" + (th.up ? " up" : "");
     fx.innerHTML = Array.from({ length: 16 }, (_, i) => `<i style="left:${(i * 6.3 + Math.random() * 4).toFixed(1)}%;font-size:${(12 + Math.random() * 16).toFixed(0)}px;animation-duration:${(7 + Math.random() * 7).toFixed(1)}s;animation-delay:-${(Math.random() * 12).toFixed(1)}s">${th.fx[i % th.fx.length]}</i>`).join("");
   }
-  const ids = (b.pics && b.pics.length ? b.pics : ["zy", "cn", "ck"]);
+  const ids = (b.pics && b.pics.length ? b.pics : ["gj", "mr", "gb"]);
   const ps = ids.map(id => S.products.find(p => p.id === id)).filter(Boolean).slice(0, 3);
   $("#festPics").innerHTML = ps.map(p => `<img src="${imgSrc(p)}" alt="" width="200" height="200">`).join("");
   renderChips(); renderOffers(); renderScratchStrip();

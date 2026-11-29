@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="Annadata">
 <link rel="preload" href="assets/fonts/mukta-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fraunces-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 <script>window.__bip=null;addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__bip=e;document.dispatchEvent(new Event("af-can-install"))});</script>
 <!-- Google Analytics (Google tag) -->
 <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-MXP9XXDD"></script>
@@ -77,6 +77,12 @@
   </div>
   <div class="wrap">
     <div class="chips" id="chipRow" aria-label="Categories"></div>
+    <div class="band band-in" aria-label="Delivery promise">
+  <div class="b"><svg class="i"><use href="#clock"/></svg><span><b data-t="b1b"></b><span data-t="b1"></span></span></div>
+  <div class="b"><svg class="i"><use href="#truck"/></svg><span><b data-t="b2b"></b><span data-t="b2"></span></span></div>
+  <div class="b"><svg class="i"><use href="#leaf"/></svg><span><b data-t="b3b"></b><span data-t="b3"></span></span></div>
+  <div class="b"><svg class="i"><use href="#check"/></svg><span><b data-t="b4b"></b><span data-t="b4"></span></span></div>
+</div>
     <div class="scr" id="scrStrip" hidden></div>
     <div class="ofr-hd" id="ofrHd" hidden><h2 data-t-html="offersTitle"></h2><span class="sub" data-t="swipe"></span></div>
     <div class="ofr" id="ofrRow"></div>
@@ -94,89 +100,31 @@
   </div>
 </div></section>
 
-<section class="hero"><div class="wrap">
-  <div>
-    <span class="eyebrow"><i></i><span data-t="heroEyebrow"></span></span>
-    <h2 class="h1" data-t-html="heroTitle" id="heroH1"></h2>
-    <p class="lead" data-t="heroLead"></p>
-    <div class="cta">
-      <a class="btn btn-p" href="#shop"><span data-t="heroShop"></span><svg class="i"><use href="#arrow"/></svg></a>
-      <button class="btn btn-o" type="button" data-open-story data-t="heroFarmer"></button>
-    </div>
-    <div class="facts">
-      <div><b data-t="f1b"></b><span data-t="f1"></span></div>
-      <div><b data-t="f2b"></b><span data-t="f2"></span></div>
-      <div><b data-t="f3b"></b><span data-t="f3"></span></div>
-    </div>
-  </div>
-  <div class="stage" id="stage">
-    <div class="st3d" id="st3d">
-      <span class="halo" aria-hidden="true"></span>
-      <span class="ring" aria-hidden="true"></span>
-      <div class="hub" aria-hidden="true">
-        <svg class="rtext" viewBox="0 0 200 200"><defs><path id="rc" d="M100 100m-78 0a78 78 0 1 1 156 0a78 78 0 1 1-156 0"/></defs><text><textPath href="#rc" startOffset="0">FRESH FROM PIPRALI FARM · SIKAR · NO CHEMICAL SPRAYS · </textPath></text></svg>
-        <img src="assets/logo-badge.png" alt="" width="120" height="120">
-      </div>
-      <div class="orbit" id="orbit" aria-hidden="true"></div>
-      <svg class="lf l1" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/></svg>
-      <svg class="lf l2" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/></svg>
-      <svg class="lf l3" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/></svg>
-      <i class="spk s1"></i><i class="spk s2"></i><i class="spk s3"></i><i class="spk s4"></i>
-    </div>
-    <span class="pin"><svg class="i" style="width:16px;height:16px"><use href="#pin"/></svg><span data-t="farmPin"></span></span>
-    <div class="harvest"><span class="hd"><svg class="i"><use href="#sprout"/></svg></span><div><small data-t="harvestSmall"></small><strong id="harvestList"></strong></div></div>
-  </div>
-</div></section>
 
-<section class="band" aria-label="Delivery promise"><div class="wrap">
-  <div class="b"><svg class="i"><use href="#clock"/></svg><span><b data-t="b1b"></b><span data-t="b1"></span></span></div>
-  <div class="b"><svg class="i"><use href="#truck"/></svg><span><b data-t="b2b"></b><span data-t="b2"></span></span></div>
-  <div class="b"><svg class="i"><use href="#leaf"/></svg><span><b data-t="b3b"></b><span data-t="b3"></span></span></div>
-  <div class="b"><svg class="i"><use href="#wallet"/></svg><span><b data-t="b4b"></b><span data-t="b4"></span></span></div>
-</div></section>
 
-<section class="duo"><div class="wrap">
-  <div class="mem" id="membership">
-    <svg class="leafbg" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/></svg>
-    <h2 data-t="memTitle"></h2>
-    <p data-t="memText"></p>
-    <div class="plans">
-      <div class="plan"><small data-t="p1s"></small><b class="num">₹5,500</b> <em>+₹500</em></div>
-      <div class="plan"><small data-t="p2s"></small><b class="num">₹11,500</b> <em>+₹1,500</em></div>
-    </div>
-    <button class="btn btn-g" type="button" data-open-member><span data-t="memBtn"></span><svg class="i"><use href="#arrow"/></svg></button>
-  </div>
-  <div class="guide">
-    <img src="assets/products/p-yellow-zucchini.jpg" alt="" loading="lazy" width="480" height="480">
-    <div><h2 data-t="gTitle"></h2><p data-t="gText"></p><a class="lnk" href="zucchini.html"><span data-t="gLink"></span><svg class="i"><use href="#arrow"/></svg></a></div>
-  </div>
-</div></section>
+
 
 <section class="faq"><div class="wrap">
   <div><h2 data-t="faqTitle"></h2><p class="lead" data-t="faqSub"></p></div>
   <div id="faqList"></div>
 </div></section>
 
-<section class="founder"><div class="wrap">
-  <button class="pamph" type="button" data-open-story aria-label="Read the story of Sitaram Khichar">
-    <span class="tape" aria-hidden="true"></span>
-    <span class="ph"><img class="scene" src="assets/farm-scene.svg?v=1" alt="" loading="lazy" width="480" height="500"></span>
-    <span class="tx">
-      <span class="stamp"><svg class="i" style="width:16px;height:16px"><use href="#book"/></svg><span data-t="pStamp"></span></span>
-      <h2 data-t="pTitle"></h2>
-      <p data-t="pText"></p>
-      <span class="yrs"><span>1991</span><span data-t="pY2"></span><span>2010</span><span data-t="pY4"></span><span>2026</span></span>
-      <span class="tap"><span data-t="pTap"></span><svg class="i"><use href="#arrow"/></svg></span>
-    </span>
-  </button>
+<section class="contact" id="contact"><div class="wrap">
+  <span class="ct-eye"><i></i><span data-t="ctEye"></span></span>
+  <h2 class="ct-h" data-t-html="ctTitle"></h2>
+  <p class="ct-sub" data-t="ctSub"></p>
+  <div class="ct-grid" id="ctGrid"></div>
+  <div class="ct-row">
+    <div class="ct-card ct-wide" id="ctMail"></div>
+    <div class="ct-card ct-wide"><span class="ct-ic ct-clock"><svg class="i"><use href="#clock"/></svg></span><div><small data-t="ctHoursL"></small><b data-t="ctHours"></b></div></div>
+  </div>
 </div></section>
 </main>
 
 <footer><div class="wrap">
   <div class="fb"><img src="assets/logo-badge.png" alt="Annadata Fresh Mart" loading="lazy" width="72" height="72"><p data-t="footTag"></p></div>
-  <div><h4 data-t="fShop"></h4><ul><li><a href="#shop" data-t="fHarvest"></a></li><li><a href="#" data-open-member data-t="fMember"></a></li><li><a href="zucchini.html" data-t="gLink"></a></li></ul></div>
-  <div><h4 data-t="fHelp"></h4><ul><li><a href="#" data-open-orders data-t="fOrders"></a></li><li><a href="refund.html" data-t="fRefund"></a></li><li><a href="offer.html" data-t="fOffer"></a></li><li><a href="join.html">🙋 Team mein judo (Jobs)</a></li><li><a href="terms.html" data-t="fTerms"></a></li><li><a href="privacy.html" data-t="fPrivacy"></a></li></ul></div>
-  <div><h4 data-t="fFollow"></h4><ul id="socialList"></ul></div>
+  <div><h4 data-t="fShop"></h4><ul><li><a href="#shop" data-t="fHarvest"></a></li><li><a href="#" data-open-orders data-t="fOrders"></a></li><li><a href="offer.html" data-t="fOffer"></a></li></ul></div>
+  <div><h4 data-t="fHelp"></h4><ul><li><a href="refund.html" data-t="fRefund"></a></li><li><a href="join.html">🙋 Team mein judo (Jobs)</a></li><li><a href="terms.html" data-t="fTerms"></a></li><li><a href="privacy.html" data-t="fPrivacy"></a></li></ul></div>
   <p class="copy">© 2026 Annadata Fresh Mart, Sikar. <span data-t="fCopy"></span></p>
 </div></footer>
 
@@ -232,9 +180,9 @@
 
 <script src="assets/supabase.js"></script>
 <script src="assets/map.js?v=2"></script>
-<script src="config.js?v=13"></script>
-<script src="catalog.js?v=2"></script>
-<script src="app.js?v=12"></script>
+<script src="config.js?v=14"></script>
+<script src="catalog.js?v=3"></script>
+<script src="app.js?v=13"></script>
 <script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}</script>
 </body>
 </html>

@@ -82,3 +82,6 @@ Free photos from **Unsplash** ([Unsplash License](https://unsplash.com/license))
 | p-chappan-kaddu, p-chappan-bulk | https://commons.wikimedia.org/wiki/File:Round_zucchini.jpg · https://commons.wikimedia.org/wiki/File:Round_zucchini_2.jpg |
 | p-green-chilli | https://commons.wikimedia.org/wiki/File:Green_chilli.jpg |
 | p-parwal | Annadata's own earlier parwal photo, single pieces cut out |
+
+## App icons (assets/ic/)
+3D icons from Microsoft Fluent UI Emoji — https://github.com/microsoft/fluentui-emoji — MIT License, © Microsoft Corporation. `rider.png` is our own composite built from the Fluent scooter, package and person emoji.

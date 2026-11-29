@@ -27,7 +27,7 @@ const S = {
   session: null, profile: null, profileErr: false,
   view: "cart", lastOrder: null,
   loginStep: "start", loginEmail: "", resendAt: 0, afterLogin: null,
-  accTab: "orders", accData: null, accLoading: false, accErr: false, memPlan: null
+  accTab: "home", accData: null, accLoading: false, accErr: false, memPlan: null
 };
 const t = (k, vars) => { let s = (T[S.lang] && T[S.lang][k]) ?? T.en[k] ?? k; if (vars) for (const [a, b] of Object.entries(vars)) s = s.replace("{" + a + "}", b); return s; };
 const pname = p => (S.lang === "hi" ? p.name_hi : p.name_en) || p.name_en;
@@ -94,7 +94,8 @@ function applyLang() {
   $$("[data-ph]").forEach(el => { el.placeholder = t(el.dataset.ph); });
   $$(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === S.lang)));
   $("#nextSlot").textContent = new Date().getHours() < (C.morningCutoffHour ?? 9) ? t("nextToday") : t("nextTomorrow");
-  renderFaq(); renderCats(); renderGrid(); renderCartUI(); renderHarvest(); renderSocial(); renderHomeTop();
+  renderFaq(); renderCats(); renderGrid(); renderCartUI(); renderHarvest(); renderSocial(); renderHomeTop(); renderAddrHdr(); updateWalletChip();
+  if ($("#addrSheet").classList.contains("open")) openAddr(S.adMode || "list", S.adEdit);
   if ($("#offerSheet").classList.contains("open")) openOfferInfo();
   if ($("#cartDrawer").classList.contains("open")) renderDrawer();
   if ($("#accDrawer").classList.contains("open")) renderAccount();
@@ -265,14 +266,15 @@ function totals() {
 }
 function renderCartUI() {
   const tt = totals();
-  $("#cartBtnTxt").innerHTML = tt.lines ? `${tt.count} ${tt.count === 1 ? t("item") : t("items")}<small class="num">${fmt(tt.sub)}</small>` : t("cart");
   const bar = $("#mbar");
   const show = tt.lines > 0 && !document.body.classList.contains("lock");
   bar.classList.toggle("show", show);
   document.body.classList.toggle("has-cart", tt.lines > 0);
   for (const mn of [$("#mcartN"), $("#pdCartN")]) if (mn) { mn.hidden = !tt.count; mn.textContent = tt.count; }
   $("#mbarTotal").textContent = fmt(tt.sub);
-  $("#mbarSmall").textContent = `${tt.count} ${tt.count === 1 ? t("item") : t("items")} · ` + deliveryHint(tt.sub).replace("🎉 ", "");
+  $("#mbarSmall").textContent = `${tt.count} ${tt.count === 1 ? t("item") : t("items")} · ${fmt(tt.sub)}`;
+  const ims = Object.keys(S.cart).slice(-2).map(k => { const p = S.products?.find?.(x => x.id === k.split("|")[0]); return p ? `<img src="${imgSrc(p)}" alt="" width="40" height="40">` : ""; }).join("");
+  const im = $("#mbarIm"); if (im && im.dataset.k !== ims) { im.dataset.k = ims; im.innerHTML = ims; }
   $("#mbarProg").style.width = (freeLeft() > 0 ? 100 : Math.min(100, Math.round(tt.sub * 100 / C.freeDeliveryAbove))) + "%";
 }
 
@@ -334,7 +336,7 @@ function renderDrawer() {
     <div class="row tot" id="billDueR" hidden><span>${t("toPay")}</span><span class="num" id="billDue"></span></div>
     ${tt.mrp > tt.sub ? `<div class="row"><span class="save">${t("youSave")}</span><span class="save num">${fmt(tt.mrp - tt.sub)}</span></div>` : ""}</div>`;
   const fpct = freeLeft() > 0 ? 100 : Math.min(100, Math.round(tt.sub * 100 / C.freeDeliveryAbove));
-  const hint = `<div class="hint"><svg class="i"><use href="#truck"/></svg><span style="flex:1">${deliveryHint(tt.sub)}<span class="hprog"><i style="width:${fpct}%"></i></span></span></div>`;
+  const hint = `<div class="hint"><img class="hint-ic" src="assets/ic/rider.png" alt="" width="40" height="40"><span style="flex:1">${deliveryHint(tt.sub)}<span class="hprog"><i style="width:${fpct}%"></i></span></span></div>`;
   if (S.view === "cart") {
     $("#cartTitle").textContent = t("cart");
     body.innerHTML = hint + `<div class="box">` + Object.entries(S.cart).map(([key, q]) => {
@@ -360,12 +362,13 @@ function renderDrawer() {
   const rwBox = dd.bal > 0 || dd.credit > 0 ? `<div class="box co-rw"><h5>${t("rwTitle")}</h5>
       ${dd.credit > 0 ? `<div class="row mini"><span>🏆 ${t("prizeApplied")}</span><b class="num save">−${fmt(dd.prize)}</b></div>` : ""}
       ${dd.bal > 0 ? `<label class="chk"><input type="checkbox" id="useWallet" ${useW ? "checked" : ""}> ${t("useWallet", { n: fmt(dd.bal) })}</label>` : ""}</div>` : "";
+  const ca = curAddr();
   body.innerHTML = `<form id="coForm" novalidate>
     <div class="box"><h5>${t("deliverTo")}</h5>
-      <div class="f" id="fName"><label for="cName">${t("name")}</label><input id="cName" autocomplete="name" value="${esc(pr.full_name || saved.name || "")}"><span class="err"></span></div>
-      <div class="f" id="fPhone"><label for="cPhone">${t("phone")}</label><input id="cPhone" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="98XXXXXXXX" value="${esc(pr.phone || saved.phone || "")}"><span class="err"></span></div>
-      <div class="f" id="fAddr"><label for="cAddr">${t("address")}</label><textarea id="cAddr" rows="2" autocomplete="street-address">${esc(pr.address || saved.address || "")}</textarea><span class="err"></span></div>
-      <div class="f"><label for="cLand">${t("landmark")}</label><input id="cLand" value="${esc(pr.landmark || saved.landmark || "")}"></div>
+      <div class="f" id="fName"><label for="cName">${t("name")}</label><input id="cName" autocomplete="name" value="${esc((ca && ca.name) || pr.full_name || saved.name || "")}"><span class="err"></span></div>
+      <div class="f" id="fPhone"><label for="cPhone">${t("phone")}</label><input id="cPhone" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="98XXXXXXXX" value="${esc((ca && ca.phone) || pr.phone || saved.phone || "")}"><span class="err"></span></div>
+      <div class="f" id="fAddr"><label for="cAddr">${t("address")}</label><textarea id="cAddr" rows="2" autocomplete="street-address">${esc(ca ? addrText(ca) : (pr.address || saved.address || ""))}</textarea><span class="err"></span></div>
+      <div class="f"><label for="cLand">${t("landmark")}</label><input id="cLand" value="${esc(ca ? ca.landmark || "" : (pr.landmark || saved.landmark || ""))}"></div>
       <div class="pinbox${S.pin ? " ok" : ""}" id="pinBox"><b>${t("pinTitle")}</b>
         <div class="pinbtns"><button type="button" class="btn btn-w" id="pinUse">${t("pinUse")}</button><button type="button" class="linkbtn" id="pinPick">${t("pinPick")}</button></div>
         <div id="pinMap" class="pinmap" hidden></div><small id="pinMsg">${S.pin ? t("pinHelp") : t("pinWhy")}</small><span class="err" id="pinErr"></span></div>
@@ -477,6 +480,7 @@ async function placeOrder() {
   setErr("fName", name ? "" : t("errName")); setErr("fPhone", /^[6-9]\d{9}$/.test(phone) ? "" : t("errPhone")); setErr("fAddr", address ? "" : t("errAddr"));
   if (!name || !/^[6-9]\d{9}$/.test(phone) || !address) { $("#coForm .bad input, #coForm .bad textarea")?.focus(); return; }
   store.set("af_checkout", { name, phone, address, landmark });
+  rememberAddr({ name, phone, address, landmark });
   if (!S.session) { S.afterLogin = "checkout"; return openLogin(); }
   if (!S.pin) { $("#pinErr").textContent = t("pinNeed"); $("#pinBox").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
   if (S.quote && S.quote.out_of_area) { $("#pinMsg").textContent = t("outArea"); return; }
@@ -695,6 +699,7 @@ async function loadProfile() {
     S.profileErr = true;
   }
   $("#accDot").hidden = false;
+  seedAddrFromProfile(); updateWalletChip();
 }
 async function loadFreeLeft() {
   try { const { data } = await sb.rpc("my_delivery_info"); if (data && typeof data.free_left === "number") S.freeLeft = data.free_left; if (data && data.lat && !S.pin) S.pin = [data.lat, data.lng]; } catch {}
@@ -749,33 +754,50 @@ const chipCls = s => s === "delivered" ? "ok" : s === "cancelled" ? "no" : "wait
 const dt = s => new Date(s).toLocaleDateString(S.lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 function renderAccount() {
   const b = $("#accBody"); if (!b) return;
-  if (!S.session) { b.innerHTML = `<div class="empty"><svg class="i"><use href="#user"/></svg><p>${t("loginSub")}</p><button class="btn btn-p" type="button" data-login style="margin-top:14px">${t("loginTitle")}</button></div>`; return; }
-  const p = S.profile || {}, nm = p.full_name || (p.email || "").split("@")[0];
-  const head = `<div class="acc-hd"><span class="avatar">${esc((nm || "A")[0].toUpperCase())}</span><div><b>${esc(nm)}</b><small>${esc(p.email || S.session.user.email || "")}</small></div></div>
-    <div class="bal"><div><small>${t("balance")}</small><b class="num">${fmt(S.rw ? S.rw.wallet : p.balance || 0)}</b></div></div>
-    <div class="tabs" role="tablist">${["orders", "wallet", "profile"].map(k => `<button type="button" role="tab" data-tab="${k}" aria-selected="${S.accTab === k}">${t("tab" + k[0].toUpperCase() + k.slice(1))}</button>`).join("")}</div>`;
+  if (!S.session) { b.innerHTML = `<div class="empty"><img src="assets/ic/profile.png" alt="" width="72" height="72" style="margin:0 auto 6px"><p>${t("loginSub")}</p><button class="btn btn-p" type="button" data-login style="margin-top:14px">${t("loginTitle")}</button></div>`; return; }
+  const p = S.profile || {}, nm = p.full_name || (p.email || "").split("@")[0] || "Annadata";
+  const bal = S.rw ? S.rw.wallet : p.balance || 0;
+  const back = title => `<div class="ac-sub"><button class="ac-back" type="button" data-tab="home" aria-label="Back"><svg class="i"><use href="#back"/></svg></button><h5>${title}</h5></div>`;
+  const row = (ic, label, attrs) => `<button class="ac-row" type="button" ${attrs}>${ICO(ic)}<span>${label}</span><svg class="i ch"><use href="#chev"/></svg></button>`;
+  const link = (ic, label, href) => `<a class="ac-row" href="${href}">${ICO(ic)}<span>${label}</span><svg class="i ch"><use href="#chev"/></svg></a>`;
+  const wait = () => S.accLoading && !S.accData ? `<p class="msg">${t("loadingAcc")}</p>` : S.accErr && !S.accData ? `<div class="empty"><p>${t("loadErr")}</p><button class="btn btn-o" type="button" id="accRetry" style="margin-top:12px">${t("retry")}</button></div>` : "";
   let body = "";
-  if (S.memPlan) body = memberHTML();
-  else if (S.accTab === "profile") body = `<form id="profForm" class="box" novalidate>
+  if (S.memPlan) body = back(t("wlAdd")) + memberHTML();
+  else if (S.accTab === "orders") {
+    const os = S.accData?.orders || [];
+    S.revFor = (os.find(x => x.status === "delivered") || {}).id;
+    body = back(t("acOrders")) + (wait() || (os.length ? os.map(orderCard).join("") : `<div class="empty"><img src="assets/ic/orders.png" alt="" width="72" height="72" style="margin:0 auto 6px"><p>${t("noOrders")}</p></div>`));
+  } else if (S.accTab === "wallet") {
+    const tx = S.accData?.txns || [], rq = S.accData?.reqs || [];
+    const feat = (ic, h, sub) => `<div class="wl-f">${ICO(ic)}<span><b>${h}</b><small>${sub}</small></span></div>`;
+    body = back(t("acWallet")) + `<div class="wl-hero"><img class="wl-art" src="assets/ic/wallet.png" alt="" width="104" height="104"><span class="wl-brand">annadata</span><b class="wl-name">WALLET</b>
+      <div class="wl-bal"><small>${t("balance")}</small><b class="num">${fmt(bal)}</b></div></div>
+      <div class="wl-feats">${feat("tap", t("wlF1"), t("wlF1s"))}${feat("gift", t("wlF2"), t("wlF2s"))}${feat("receipt", t("wlF3"), t("wlF3s"))}</div>
+      <button class="btn btn-p btn-block wl-add" type="button" data-mem-start>${t("wlAdd")}</button>` + rewardsHTML() +
+      (rq.length ? `<div class="box">${rq.map(r => `<div class="tx"><span>${r.plan === "parivar" ? "Parivar" : "Saathi"} · ${fmt(r.amount)}</span><span class="chip ${r.status === "approved" ? "ok" : r.status === "rejected" ? "no" : "wait"}">${esc(r.status)}</span></div>`).join("")}</div>` : "") +
+      (wait() || (tx.length ? `<h6 class="ac-h6">${t("wlTx")}</h6><div class="box">${tx.map(x => `<div class="tx"><span>${esc(x.note || x.kind)}<br><small style="color:var(--ink-3)">${dt(x.created_at)}</small></span><span class="num ${x.amount > 0 ? "pos" : ""}">${x.amount > 0 ? "+" : "−"}${fmt(Math.abs(x.amount))}</span></div>`).join("")}</div>` : ""));
+  } else if (S.accTab === "profile") {
+    body = back(t("acProfile")) + `<form id="profForm" class="box" novalidate>
       <div class="f"><label for="pName">${t("name")}</label><input id="pName" autocomplete="name" value="${esc(p.full_name || "")}"></div>
       <div class="f" id="fPPhone"><label for="pPhone">${t("phone")}</label><input id="pPhone" inputmode="numeric" maxlength="10" value="${esc(p.phone || "")}"><span class="err"></span></div>
       <div class="f"><label for="pAddr">${t("address")}</label><textarea id="pAddr" rows="2">${esc(p.address || "")}</textarea></div>
       <div class="f"><label for="pLand">${t("landmark")}</label><input id="pLand" value="${esc(p.landmark || "")}"></div>
-      <button class="btn btn-p btn-block" type="submit" id="profSave">${t("save")}</button></form>
-      <button class="btn btn-w btn-block" type="button" id="logoutBtn">${t("logout")}</button>`;
-  else if (S.accLoading && !S.accData) body = `<p class="msg">${t("loadingAcc")}</p>`;
-  else if (S.accErr && !S.accData) body = `<div class="empty"><p>${t("loadErr")}</p><button class="btn btn-o" type="button" id="accRetry" style="margin-top:12px">${t("retry")}</button></div>`;
-  else if (S.accTab === "orders") {
-    const os = S.accData?.orders || [];
-    S.revFor = (os.find(x => x.status === "delivered") || {}).id;
-    body = os.length ? os.map(orderCard).join("")
-      : `<div class="empty"><svg class="i"><use href="#bag"/></svg><p>${t("noOrders")}</p></div>`;
+      <button class="btn btn-p btn-block" type="submit" id="profSave">${t("save")}</button></form>`;
   } else {
-    const tx = S.accData?.txns || [], rq = S.accData?.reqs || [];
-    body = rewardsHTML() + (rq.length ? `<div class="box">${rq.map(r => `<div class="tx"><span>${r.plan === "parivar" ? "Parivar" : "Saathi"} · ${fmt(r.amount)}</span><span class="chip ${r.status === "approved" ? "ok" : r.status === "rejected" ? "no" : "wait"}">${esc(r.status)}</span></div>`).join("")}</div>` : "") +
-      (tx.length ? `<div class="box">${tx.map(x => `<div class="tx"><span>${esc(x.note || x.kind)}<br><small style="color:var(--ink-3)">${dt(x.created_at)}</small></span><span class="num ${x.amount > 0 ? "pos" : ""}">${x.amount > 0 ? "+" : "−"}${fmt(Math.abs(x.amount))}</span></div>`).join("")}</div>` : `<div class="empty"><svg class="i"><use href="#wallet"/></svg><p>${t("noTx")}</p></div>`);
+    body = `<div class="ac-hero"><span class="avatar">${esc((nm || "A")[0].toUpperCase())}</span><b>${esc(nm)}</b><small>${esc([p.phone, p.email || S.session.user.email].filter(Boolean).join(" · "))}</small></div>
+      <div class="ac-tiles">
+        <button type="button" data-tab="orders">${ICO("orders")}<span>${t("acOrders")}</span></button>
+        <button type="button" data-tab="wallet">${ICO("wallet")}<span>${t("acWalletS")}</span><em class="num">${fmt(bal)}</em></button>
+        <a href="${wa("Hi Annadata Fresh Mart, I need help with my order.")}" target="_blank" rel="noopener">${ICO("help")}<span>${t("acHelp")}</span></a>
+      </div>
+      <div class="ac-grp"><h6>${t("acInfo")}</h6>${row("home", t("acAddr"), "data-open-addr")}${row("profile", t("acProfile"), 'data-tab="profile"')}${row("orders", t("acOrders"), 'data-tab="orders"')}</div>
+      <div class="ac-grp"><h6>${t("acPay")}</h6>${row("wallet", t("acWallet"), 'data-tab="wallet"')}${row("gift", t("acRewards"), 'data-tab="wallet"')}</div>
+      <div class="ac-grp"><h6>${t("acOther")}</h6>
+        <div class="ac-row">${ICO("lang")}<span>${t("acLang")}</span><div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="${S.lang === "en"}">EN</button><button type="button" data-lang="hi" aria-pressed="${S.lang === "hi"}">हिं</button></div></div>
+        ${row("share", t("acShare"), "data-share-app")}${link("terms", t("acTerms"), "terms.html")}${link("shield", t("acPrivacy"), "privacy.html")}</div>
+      <button class="ac-row ac-out" type="button" id="logoutBtn">${ICO("logout")}<span>${t("logout")}</span></button>`;
   }
-  b.innerHTML = head + body;
+  b.innerHTML = body;
 }
 function rewardsHTML() {
   const rw = S.rw; if (!rw) return "";
@@ -1091,6 +1113,7 @@ async function claimCard() {
   } catch (e) { console.warn("claim", e); }
 }
 function renderScratchStrip() {
+  updateWalletChip();
   const el = $("#scrStrip"); if (!el) return;
   const cfg = S.home && S.home.scratch, rw = S.rw, info = `<button class="lk" type="button" data-scr-info>${t("scHow")}</button>`;
   let html = "";
@@ -1255,6 +1278,108 @@ function deductions(tt) {
 /* ---------------- toast ---------------- */
 function toast(m) { const el = $("#toast"); el.textContent = m; el.classList.add("show"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 2200); }
 
+/* ---------------- delivery addresses (Blinkit-style), wallet chip ---------------- */
+const ICO = n => `<img class="ico" src="assets/ic/${n}.png" alt="" width="34" height="34" loading="lazy">`;
+const AD = { list: () => store.get("af_addrs", []) || [], save: l => store.set("af_addrs", l), sel: () => store.get("af_addr_sel", null) };
+const addrText = a => [a.house, a.area].filter(Boolean).join(", ");
+function curAddr() { const l = AD.list(); return l.find(a => a.id === AD.sel()) || l[0] || null; }
+function renderAddrHdr() {
+  const a = curAddr(), lb = $("#addrLabel"), ln = $("#addrLine"); if (!lb) return;
+  lb.textContent = a ? t("adL_" + (a.label || "home")).toUpperCase() : "";
+  ln.textContent = a ? " - " + addrText(a) : t("adPick");
+}
+function updateWalletChip() {
+  const el = $("#walletAmt"); if (!el) return;
+  el.textContent = fmt(S.session ? (S.rw ? S.rw.wallet : (S.profile && S.profile.balance) || 0) : 0);
+}
+function seedAddrFromProfile() {
+  const p = S.profile; if (!p || !p.address || AD.list().length) return;
+  const a = { id: "a" + Date.now(), label: "home", house: p.address, area: "", landmark: p.landmark || "", name: p.full_name || "", phone: p.phone || "", pin: S.pin || null };
+  AD.save([a]); store.set("af_addr_sel", a.id); renderAddrHdr();
+}
+function rememberAddr(o) {
+  const l = AD.list(); let a = l.find(x => addrText(x) === o.address);
+  if (!a) { a = { id: "a" + Date.now(), label: l.length ? "other" : "home", house: o.address, area: "", landmark: o.landmark, name: o.name, phone: o.phone, pin: S.pin || null }; l.unshift(a); }
+  else Object.assign(a, { landmark: o.landmark, name: o.name, phone: o.phone, pin: S.pin || a.pin });
+  AD.save(l); store.set("af_addr_sel", a.id); renderAddrHdr();
+}
+function selectAddr(id) {
+  const a = AD.list().find(x => x.id === id); if (!a) return;
+  store.set("af_addr_sel", id);
+  if (a.pin) { S.pin = a.pin; store.set("af_pin", a.pin); }
+  renderAddrHdr(); closeLayer($("#addrSheet")); toast(t("adSelected"));
+  if (S.view === "checkout" && $("#cartDrawer").classList.contains("open")) renderDrawer();
+}
+function delAddr(id) {
+  const l = AD.list().filter(x => x.id !== id); AD.save(l);
+  if (AD.sel() === id) store.set("af_addr_sel", l[0] ? l[0].id : null);
+  renderAddrHdr(); openAddr("list"); toast(t("adRemoved"));
+}
+function addrCard(a, on) {
+  const ic = a.label === "work" ? "work" : a.label === "other" ? "pin" : "home";
+  return `<div class="ad-item${on ? " on" : ""}"><button class="ad-main" type="button" data-ad-sel="${esc(a.id)}"><span class="ad-ic">${ICO(ic)}${on ? `<i>${t("adHere")}</i>` : ""}</span><span class="ad-bd"><b>${t("adL_" + (a.label || "home"))}</b><span class="ad-tx">${esc(addrText(a))}${a.landmark ? ", " + esc(a.landmark) : ""}</span>${a.phone ? `<small>${t("phone")}: <b>${esc(a.phone)}</b></small>` : ""}</span>${on ? `<span class="ad-ok"><svg class="i"><use href="#check"/></svg></span>` : ""}</button>
+  <div class="ad-acts"><button type="button" data-ad-edit="${esc(a.id)}">${t("adEdit")}</button><button type="button" data-ad-del="${esc(a.id)}">${t("adDel")}</button><a href="https://wa.me/?text=${encodeURIComponent(addrText(a) + (a.landmark ? ", " + a.landmark : ""))}" target="_blank" rel="noopener">${t("adShare")}</a></div></div>`;
+}
+function openAddr(mode, id, keep) {
+  if (!keep) S.adDraft = null;
+  S.adMode = mode; S.adEdit = id || null;
+  const b = $("#addrBody"), l = AD.list(), cur = curAddr();
+  if (mode === "form") {
+    const a = S.adDraft || l.find(x => x.id === id) || {}, lab = a.label || "home";
+    b.innerHTML = `<div class="ad-hd"><button class="ac-back" type="button" data-ad-back aria-label="Back"><svg class="i"><use href="#back"/></svg></button><h3>${t(id ? "adEditT" : "adNewT")}</h3></div>
+    <button class="ad-row ad-cur solo" type="button" data-ad-locate="form">${ICO("pin")}<span><b>${t("adUseLoc")}</b><small id="adLocMsg">${a.pin ? t("adLocSet") : t("adLocWhy")}</small></span><svg class="i ch"><use href="#chev"/></svg></button>
+    <p class="ad-lbl">${t("adSaveAs")}</p>
+    <div class="ad-labels" role="group">${["home", "work", "other"].map(k => `<button type="button" data-ad-label="${k}" aria-pressed="${lab === k}">${ICO(k === "other" ? "pin" : k)}${t("adL_" + k)}</button>`).join("")}</div>
+    <form id="adForm" novalidate>
+      <div class="f" id="fAdH"><label for="adH">${t("adHouse")}</label><input id="adH" value="${esc(a.house || "")}" autocomplete="address-line1"><span class="err"></span></div>
+      <div class="f"><label for="adA">${t("adArea")}</label><input id="adA" value="${esc(a.area || "")}" autocomplete="address-line2"></div>
+      <div class="f"><label for="adL">${t("landmark")}</label><input id="adL" value="${esc(a.landmark || "")}"></div>
+      <div class="f"><label for="adN">${t("name")}</label><input id="adN" value="${esc(a.name || (S.profile && S.profile.full_name) || "")}" autocomplete="name"></div>
+      <div class="f" id="fAdP"><label for="adP">${t("phone")}</label><input id="adP" inputmode="numeric" maxlength="10" value="${esc(a.phone || (S.profile && S.profile.phone) || "")}" placeholder="98XXXXXXXX"><span class="err"></span></div>
+      <button class="btn btn-p btn-block" type="button" data-ad-save="${esc(id || "")}">${t("adSave")}</button></form>`;
+  } else {
+    b.innerHTML = `<h3 class="ad-t">${t("adTitle")}</h3>
+    <label class="search ad-q"><svg class="i"><use href="#search"/></svg><input id="adQ" type="search" placeholder="${esc(t("adSearch"))}" autocomplete="off"></label>
+    <div class="ad-card">
+      <button class="ad-row ad-cur" type="button" data-ad-locate="list">${ICO("pin")}<span><b>${t("adUseLoc")}</b><small id="adLocMsg">${t("adLocSub")}</small></span><svg class="i ch"><use href="#chev"/></svg></button>
+      <button class="ad-row ad-add" type="button" data-ad-new>${ICO("plus")}<span><b>${t("adAdd")}</b></span><svg class="i ch"><use href="#chev"/></svg></button>
+      <a class="ad-row" href="https://wa.me/?text=${encodeURIComponent(t("adReqMsg"))}" target="_blank" rel="noopener"><span class="ico wa-ic">${SOC.whatsapp.svg}</span><span><b>${t("adReq")}</b></span><svg class="i ch"><use href="#chev"/></svg></a>
+    </div>
+    ${l.length ? `<h4 class="ad-h">${t("adSaved")}</h4><div id="adList">${l.map(a => addrCard(a, cur && cur.id === a.id)).join("")}</div>` : `<p class="ad-none">${t("adNone")}</p>`}`;
+    $("#adQ").addEventListener("input", e => { const q = e.target.value.trim().toLowerCase(); $$("#adList .ad-item").forEach(x => { x.hidden = !!q && !x.textContent.toLowerCase().includes(q); }); });
+  }
+  if (!$("#addrSheet").classList.contains("open")) openLayer($("#addrSheet"));
+}
+function adCollect() {
+  const lab = $("[data-ad-label][aria-pressed=true]");
+  return { label: lab ? lab.dataset.adLabel : "home", house: $("#adH").value.trim(), area: $("#adA").value.trim(), landmark: $("#adL").value.trim(), name: $("#adN").value.trim(), phone: $("#adP").value.replace(/\D/g, "").slice(-10) };
+}
+function saveAddr(id) {
+  const v = adCollect(), okP = !v.phone || /^[6-9]\d{9}$/.test(v.phone);
+  setErr("fAdH", v.house || v.area ? "" : t("errAddr")); setErr("fAdP", okP ? "" : t("errPhone"));
+  if (!(v.house || v.area) || !okP) return;
+  const l = AD.list(), pin = (S.adDraft && S.adDraft.pin) || null; let a = id && l.find(x => x.id === id);
+  if (a) Object.assign(a, v, { pin: pin || a.pin || null }); else { a = { id: "a" + Date.now(), ...v, pin }; l.unshift(a); }
+  AD.save(l); S.adDraft = null; selectAddr(a.id);
+}
+function adLocate(inForm) {
+  const msg = () => $("#adLocMsg");
+  if (!navigator.geolocation) { if (msg()) msg().textContent = t("pinDenied"); return; }
+  if (msg()) msg().textContent = t("pinGetting");
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const pin = [+pos.coords.latitude.toFixed(6), +pos.coords.longitude.toFixed(6)]; let area = "";
+    try {
+      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&accept-language=en&lat=${pin[0]}&lon=${pin[1]}`);
+      const ad = ((await r.json()) || {}).address || {};
+      area = [ad.road, ad.neighbourhood || ad.suburb || ad.quarter || ad.residential, ad.city || ad.town || ad.village || ad.county, ad.postcode].filter(Boolean).join(", ");
+    } catch {}
+    S.pin = pin; store.set("af_pin", pin);
+    const base = inForm && $("#adH") ? adCollect() : { label: "home" };
+    S.adDraft = { ...base, area: area || base.area || "", pin };
+    openAddr("form", inForm ? S.adEdit : null, true);
+  }, () => { if (msg()) msg().textContent = t("pinDenied"); }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
+}
+
 /* ---------------- events ---------------- */
 document.addEventListener("click", e => {
   const el = e.target.closest("button,a,[data-cat]"); if (!el) { if (e.target.id === "ov") closeLayer(); return; }
@@ -1288,11 +1413,22 @@ document.addEventListener("click", e => {
   if ("scrInfo" in d) return openOfferInfo();
   if ("scrStart" in d) { if (layers.includes($("#offerSheet"))) closeLayer($("#offerSheet")); if (!S.session) return openLogin(); return $("#shop").scrollIntoView({ behavior: "smooth" }); }
   if ("gotoShop2" in d) return $("#shop").scrollIntoView({ behavior: "smooth" });
+  if ("openAddr" in d) { e.preventDefault(); if (layers.includes($("#accDrawer"))) closeLayer($("#accDrawer")); return openAddr("list"); }
+  if (d.adSel) { selectAddr(d.adSel); return; }
+  if (d.adEdit) return openAddr("form", d.adEdit);
+  if (d.adDel) { delAddr(d.adDel); return; }
+  if (d.adLabel) { $$("[data-ad-label]").forEach(b => b.setAttribute("aria-pressed", String(b === el))); return; }
+  if ("adNew" in d) return openAddr("form");
+  if ("adLocate" in d) return adLocate(d.adLocate === "form");
+  if ("adSave" in d) return saveAddr(d.adSave);
+  if ("adBack" in d) return openAddr("list");
+  if ("shareApp" in d) { e.preventDefault(); const u = location.origin + location.pathname, m = t("shareMsg"); if (navigator.share) navigator.share({ title: "Annadata Fresh Mart", text: m, url: u }).catch(() => {}); else open(`https://wa.me/?text=${encodeURIComponent(m + " " + u)}`, "_blank"); return; }
   if ("memStart" in d) { S.memPlan = "saathi"; return renderAccount(); }
   if ("login" in d) { closeLayer($("#accDrawer")); return openLogin(); }
   if (d.tab) { S.accTab = d.tab; S.memPlan = null; return renderAccount(); }
   switch (el.id) {
-    case "accBtn": return openAccount("orders");
+    case "accBtn": return openAccount("home");
+    case "walletBtn": return openAccount("wallet");
     case "cartBack": S.view = "cart"; return renderDrawer();
     case "toCheckout": if (!S.session) { S.afterLogin = "checkout"; return openLogin(); } S.view = "checkout"; track("checkout"); return renderDrawer();
     case "placeBtn": return placeOrder();
@@ -1342,7 +1478,7 @@ addEventListener("storage", e => { if (e.key === "af_cart") { S.cart = store.get
 
 /* ---------------- PWA install ---------------- */
 const isInstalled = () => matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: minimal-ui)").matches || navigator.standalone === true || store.get("af_installed", false);
-function updateInstallUI() { $("#ibar").hidden = isInstalled(); }
+function updateInstallUI() { const b = $("#ibar"); if (b) b.hidden = isInstalled(); }
 function canPrompt() { return !!window.__bip; }
 function renderInstNow() {
   const box = $("#instNow"); if (!box) return;

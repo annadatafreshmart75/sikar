@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="Annadata">
 <link rel="preload" href="assets/fonts/mukta-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fraunces-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 <script>window.__bip=null;addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__bip=e;document.dispatchEvent(new Event("af-can-install"))});</script>
 <!-- Google Analytics (Google tag) -->
 <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-MXP9XXDD"></script>
@@ -47,24 +47,22 @@
   <symbol id="mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol>
 </svg>
 
-<div class="top"><div class="wrap"><span data-t="topFree"></span><span class="hide-m">·</span><span class="hide-m" data-t="topMin"></span><span class="hide-m">·</span><span class="hide-m" data-t="topSlots"></span></div></div>
 
 <header class="hdr"><div class="wrap">
-  <a class="logo" href="#top" aria-label="Annadata Fresh Mart home"><img src="assets/logo-h.png" alt="Annadata Fresh Mart" width="118" height="42"></a>
-  <div class="del"><b id="nextSlot">&nbsp;</b><small><svg class="i" style="width:13px;height:13px"><use href="#pin"/></svg><span data-t="city"></span></small></div>
+  <div class="hd-l">
+    <a class="brand" href="#top" aria-label="Annadata Fresh Mart home"><img src="assets/icon-192.png" alt="" width="24" height="24"><span>Annadata <em>Fresh Mart</em></span></a>
+    <b class="hd-eta" id="nextSlot">&nbsp;</b>
+    <button class="addr" type="button" data-open-addr aria-label="Change delivery address"><b id="addrLabel"></b><span id="addrLine"></span><svg class="i"><use href="#chev"/></svg></button>
+  </div>
   <label class="search"><svg class="i"><use href="#search"/></svg><span class="sr" data-t="searchLabel"></span><input type="search" class="q-in" data-ph="searchPh" autocomplete="off"></label>
   <div class="hd-r">
-    <button class="install" id="installBtn" type="button"><svg class="i" style="width:16px;height:16px"><use href="#download"/></svg><span data-t="install"></span></button>
-    <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="hi" aria-pressed="false">हिं</button></div>
-    <button class="ic" type="button" id="accBtn" aria-label="My account"><svg class="i"><use href="#user"/></svg><span class="dot" id="accDot" hidden></span></button>
-    <button class="cartbtn" type="button" data-open-cart><svg class="i"><use href="#bag"/></svg><span id="cartBtnTxt"></span></button>
-    <button class="mcart" type="button" data-open-cart aria-label="Cart"><svg class="i"><use href="#bag"/></svg><span class="num" id="mcartN" hidden></span></button>
+    <button class="wchip" type="button" id="walletBtn" aria-label="Annadata Wallet"><img src="assets/ic/wallet.png" alt="" width="26" height="26"><span class="num" id="walletAmt">₹0</span></button>
+    <button class="ic acc" type="button" id="accBtn" aria-label="My account"><img src="assets/ic/profile.png" alt="" width="30" height="30"><span class="dot" id="accDot" hidden></span></button>
   </div>
 </div>
 <div class="msearch"><label class="search"><svg class="i"><use href="#search"/></svg><span class="sr" data-t="searchLabel"></span><input type="search" class="q-in" data-ph="searchPh" autocomplete="off"></label></div>
 </header>
 
-<div class="ibar" id="ibar" hidden><img src="assets/icon-192.png" alt="" width="40" height="40"><div><b data-t="ibTitle"></b><small data-t="ibSub"></small></div><button class="btn btn-g" type="button" id="ibBtn" data-t="ibBtn"></button></div>
 <main id="top">
 <section class="htop" id="homeTop" aria-label="Offers">
   <div class="fest" id="fest">
@@ -78,10 +76,10 @@
   <div class="wrap">
     <div class="chips" id="chipRow" aria-label="Categories"></div>
     <div class="band band-in" aria-label="Delivery promise">
-  <div class="b"><svg class="i"><use href="#clock"/></svg><span><b data-t="b1b"></b><span data-t="b1"></span></span></div>
-  <div class="b"><svg class="i"><use href="#truck"/></svg><span><b data-t="b2b"></b><span data-t="b2"></span></span></div>
-  <div class="b"><svg class="i"><use href="#leaf"/></svg><span><b data-t="b3b"></b><span data-t="b3"></span></span></div>
-  <div class="b"><svg class="i"><use href="#check"/></svg><span><b data-t="b4b"></b><span data-t="b4"></span></span></div>
+  <div class="b"><img class="b-ic" src="assets/ic/clock.png" alt="" width="56" height="56" loading="lazy"><span><b data-t="b1b"></b><span data-t="b1"></span></span></div>
+  <div class="b"><img class="b-ic" src="assets/ic/rider.png" alt="" width="56" height="56" loading="lazy"><span><b data-t="b2b"></b><span data-t="b2"></span></span></div>
+  <div class="b"><img class="b-ic" src="assets/ic/fresh.png" alt="" width="56" height="56" loading="lazy"><span><b data-t="b3b"></b><span data-t="b3"></span></span></div>
+  <div class="b"><img class="b-ic" src="assets/ic/pay.png" alt="" width="56" height="56" loading="lazy"><span><b data-t="b4b"></b><span data-t="b4"></span></span></div>
 </div>
     <div class="scr" id="scrStrip" hidden></div>
     <div class="ofr-hd" id="ofrHd" hidden><h2 data-t-html="offersTitle"></h2><span class="sub" data-t="swipe"></span></div>
@@ -129,7 +127,7 @@
 </div></footer>
 
 <a class="wa" id="waFab" href="#" target="_blank" rel="noopener" aria-label="WhatsApp us"><svg class="i" style="width:28px;height:28px"><use href="#wa"/></svg></a>
-<div class="mbar" id="mbar"><div style="min-width:0"><small id="mbarSmall"></small><b class="num" id="mbarTotal"></b><div class="prog"><i id="mbarProg"></i></div></div><button class="go" type="button" data-open-cart><span data-t="viewCart"></span><svg class="i"><use href="#arrow"/></svg></button></div>
+<div class="mbar" id="mbar"><button class="vc" type="button" data-open-cart><span class="vc-im" id="mbarIm"></span><span class="vc-tx"><b data-t="viewCart"></b><small id="mbarSmall"></small></span><span class="vc-go"><svg class="i"><use href="#arrow"/></svg></span></button><b id="mbarTotal" hidden></b><i id="mbarProg" hidden></i></div>
 
 <div class="ov" id="ov"></div>
 
@@ -144,6 +142,7 @@
   <div class="db" id="accBody"></div>
 </aside>
 
+<div class="sheet ad-sheet" id="addrSheet" role="dialog" aria-modal="true" aria-label="Select delivery location"><button class="x" type="button" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button><div id="addrBody"></div></div>
 <div class="sheet" id="trackSheet" role="dialog" aria-modal="true" aria-labelledby="trackTitle"><button class="x" type="button" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button><h4 id="trackTitle"></h4><p class="sub" id="trackSub"></p><div id="trackMap" class="trackmap"></div><p class="sub" id="trackUpd" style="margin-top:8px"></p></div>
 <div class="sheet" id="optSheet" role="dialog" aria-modal="true" aria-labelledby="optTitle"><button class="x" type="button" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button><h4 id="optTitle"></h4><p class="sub" id="optSub"></p><div id="optList"></div></div>
 
@@ -180,9 +179,9 @@
 
 <script src="assets/supabase.js"></script>
 <script src="assets/map.js?v=2"></script>
-<script src="config.js?v=15"></script>
+<script src="config.js?v=16"></script>
 <script src="catalog.js?v=3"></script>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 <script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}</script>
 </body>
 </html>

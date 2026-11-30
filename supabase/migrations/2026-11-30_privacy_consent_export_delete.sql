@@ -1,0 +1,10 @@
+-- Applied 30 Nov 2026 via Supabase MCP
+-- profiles: terms_accepted_at, terms_version, age_confirmed + record_consent(p_version)
+-- ensure_profile() now also returns terms_version / terms_accepted_at
+-- export_my_data(): JSON of everything linked to the signed-in user (Profile -> Download my data)
+-- orders.user_id nullable, FK ON DELETE SET NULL (order amounts kept for accounts after account deletion)
+-- anonymize_and_check_user(uid) [service_role only]: blocks if wallet > 0 or order in progress,
+--   cancels unpaid awaiting_payment orders, strips name/phone/address/location from orders, clears complaint text
+-- Edge function delete-account: calls the above, then deletes the auth user (profile + wallet rows cascade)
+-- NOT YET APPLIED (needs owner OK): daily pg_cron job purge_old_data()
+--   site_events > 13 months, job_applications > 12 months (not hired), unpaid wallet_topups > 30 days

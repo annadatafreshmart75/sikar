@@ -932,3 +932,26 @@ body.has-cart .wa{bottom:96px}
 .hp-mail>span{flex:1}.hp-mail b{display:block;font-size:17px}.hp-mail small{color:var(--ink-3);font-size:14px}
 .hp-mail .ch{transform:rotate(-90deg);width:18px;height:18px;color:var(--ink-3)}
 .hp-form select{width:100%;height:48px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:#fff;font-size:15.5px}
+
+/* cookie consent bar */
+.ckbar{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;max-width:720px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 40px -16px rgba(0,0,0,.35);padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.ckbar[hidden]{display:none}
+.ckbar p{flex:1 1 320px;font-size:14px;color:var(--ink-2);line-height:1.45}
+.ckbar p b{color:var(--ink)} .ckbar a{color:var(--forest);text-decoration:underline}
+.ck-btns{display:flex;gap:8px;flex:0 0 auto;margin-left:auto}
+.ck-btns .btn{min-width:104px}
+body.has-cart .ckbar{bottom:92px}
+.ft-ck{color:inherit;font:inherit;padding:0;text-decoration:none}
+/* consent checkbox */
+.agree{margin:4px 0 14px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;color:var(--ink-2);line-height:1.4;cursor:pointer}
+.chk input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--forest)}
+.chk a{color:var(--forest);text-decoration:underline}
+/* delete account */
+.del-box h5{font:700 19px Mukta;color:var(--red);margin-bottom:6px}
+.del-list{margin:0 0 12px 18px;color:var(--ink-2);font-size:14.5px;line-height:1.5;list-style:disc}
+.del-btn{background:var(--red);color:#fff;border:0}
+.del-btn:hover{filter:brightness(.95)}
+.f label.chk{display:flex;font-weight:500;margin:0}
+.f .chk input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0;border-radius:4px;flex:none;box-shadow:none}
+.f .chk span{display:block}

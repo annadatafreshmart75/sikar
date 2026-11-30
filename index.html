@@ -16,13 +16,16 @@
 <meta name="apple-mobile-web-app-title" content="Annadata">
 <link rel="preload" href="assets/fonts/mukta-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fraunces-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 <script>window.__bip=null;addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__bip=e;document.dispatchEvent(new Event("af-can-install"))});</script>
-<!-- Google Analytics (Google tag) -->
-<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-MXP9XXDD"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());</script>
-<!-- Microsoft Clarity -->
-<script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","zek0kznidj");</script>
+<!-- Analytics load ONLY after the visitor accepts (cookie consent) -->
+<script>
+window.afLoadAnalytics=function(){if(window.__afA)return;window.__afA=1;
+window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());dataLayer.push({'gtm.start':Date.now(),event:'gtm.js'});
+var g=document.createElement('script');g.async=1;g.src='https://www.googletagmanager.com/gtm.js?id=GTM-MXP9XXDD';document.head.appendChild(g);
+(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","zek0kznidj");};
+try{var __c=JSON.parse(localStorage.getItem('af_consent')||'null');if(__c&&__c.a===1)afLoadAnalytics();}catch(e){}
+</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -116,30 +119,31 @@
 <footer><div class="wrap">
   <div class="fb"><img src="assets/logo-badge.png" alt="Annadata Fresh Mart" loading="lazy" width="72" height="72"><p data-t="footTag"></p></div>
   <div><h4 data-t="fShop"></h4><ul><li><a href="#shop" data-t="fHarvest"></a></li><li><a href="#" data-open-orders data-t="fOrders"></a></li><li><a href="offer.html" data-t="fOffer"></a></li></ul></div>
-  <div><h4 data-t="fHelp"></h4><ul><li><a href="refund.html" data-t="fRefund"></a></li><li><a href="join.html">🙋 Team mein judo (Jobs)</a></li><li><a href="terms.html" data-t="fTerms"></a></li><li><a href="privacy.html" data-t="fPrivacy"></a></li></ul></div>
+  <div><h4 data-t="fHelp"></h4><ul><li><a href="refund.html" data-t="fRefund"></a></li><li><a href="join.html">🙋 Team mein judo (Jobs)</a></li><li><a href="terms.html" data-t="fTerms"></a></li><li><a href="privacy.html" data-t="fPrivacy"></a></li><li><button class="linkbtn ft-ck" type="button" data-cookie-settings data-t="ckSettings"></button></li></ul></div>
   <p class="copy">© 2026 Annadata Fresh Mart, Sikar. <span data-t="fCopy"></span></p>
 </div></footer>
 
+<div class="ckbar" id="ckBar" role="dialog" aria-live="polite" aria-label="Cookie consent" hidden></div>
 <div class="mbar" id="mbar"><button class="vc" type="button" data-open-cart><span class="vc-im" id="mbarIm"></span><span class="vc-tx"><b data-t="viewCart"></b><small id="mbarSmall"></small></span><span class="vc-go"><svg class="i"><use href="#arrow"/></svg></span></button><b id="mbarTotal" hidden></b><i id="mbarProg" hidden></i></div>
 
 <div class="ov" id="ov"></div>
 
-<aside class="drawer" id="cartDrawer" aria-hidden="true" aria-labelledby="cartTitle" role="dialog">
+<aside class="drawer" id="cartDrawer" data-clarity-mask="True" aria-hidden="true" aria-labelledby="cartTitle" role="dialog">
   <div class="dh"><button class="x" type="button" id="cartBack" hidden aria-label="Back"><svg class="i"><use href="#back"/></svg></button><h3 id="cartTitle"></h3><button class="x" type="button" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
   <div class="db" id="cartBody"></div>
   <div class="df" id="cartFoot"></div>
 </aside>
 
-<aside class="drawer" id="accDrawer" aria-hidden="true" aria-labelledby="accTitle" role="dialog">
+<aside class="drawer" id="accDrawer" data-clarity-mask="True" aria-hidden="true" aria-labelledby="accTitle" role="dialog">
   <div class="dh"><h3 id="accTitle" data-t="myAccount"></h3><button class="x" type="button" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
   <div class="db" id="accBody"></div>
 </aside>
 
-<div class="sheet ad-sheet" id="addrSheet" role="dialog" aria-modal="true" aria-label="Select delivery location"><button class="x" type="button" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button><div id="addrBody"></div></div>
-<div class="sheet" id="trackSheet" role="dialog" aria-modal="true" aria-labelledby="trackTitle"><button class="x" type="button" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button><h4 id="trackTitle"></h4><p class="sub" id="trackSub"></p><div id="trackMap" class="trackmap"></div><p class="sub" id="trackUpd" style="margin-top:8px"></p></div>
+<div class="sheet ad-sheet" id="addrSheet" data-clarity-mask="True" role="dialog" aria-modal="true" aria-label="Select delivery location"><button class="x" type="button" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button><div id="addrBody"></div></div>
+<div class="sheet" id="trackSheet" data-clarity-mask="True" role="dialog" aria-modal="true" aria-labelledby="trackTitle"><button class="x" type="button" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button><h4 id="trackTitle"></h4><p class="sub" id="trackSub"></p><div id="trackMap" class="trackmap"></div><p class="sub" id="trackUpd" style="margin-top:8px"></p></div>
 <div class="sheet" id="optSheet" role="dialog" aria-modal="true" aria-labelledby="optTitle"><button class="x" type="button" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button><h4 id="optTitle"></h4><p class="sub" id="optSub"></p><div id="optList"></div></div>
 
-<div class="modal" id="loginModal" role="dialog" aria-modal="true" aria-labelledby="loginTitle"><div class="card">
+<div class="modal" id="loginModal" data-clarity-mask="True" role="dialog" aria-modal="true" aria-labelledby="loginTitle"><div class="card">
   <button class="x" type="button" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button>
   <div id="loginBody"></div>
 </div></div>
@@ -172,9 +176,9 @@
 
 <script src="assets/supabase.js"></script>
 <script src="assets/map.js?v=2"></script>
-<script src="config.js?v=17"></script>
+<script src="config.js?v=18"></script>
 <script src="catalog.js?v=4"></script>
-<script src="app.js?v=17"></script>
+<script src="app.js?v=18"></script>
 <script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}</script>
 </body>
 </html>

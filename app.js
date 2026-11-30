@@ -62,8 +62,10 @@ function visitSource() {
   if (r.includes("wa.me") || r.includes("l.wl.co")) return "whatsapp";
   return "other";
 }
+const CONSENT_V = "2026-11-30";
+const analyticsOK = () => { const c = store.get("af_consent", null); return !!(c && c.a === 1); };
 function track(kind, item) {
-  if (!sb) return;
+  if (!sb || !analyticsOK()) return;
   const device = /Mobi|Android|iPhone/i.test(navigator.userAgent) ? "mobile" : "desktop";
   sb.rpc("track_event", { p_vid: VT.vid, p_sid: VT.sid, p_kind: kind, p_item: item || null,
     p_src: kind === "visit" ? visitSource() : null, p_device: kind === "visit" ? device : null, p_new: kind === "visit" ? VT.isNew : null }).then(() => {}, () => {});
@@ -623,10 +625,16 @@ async function submitUpiRef() {
 
 /* ---------------- auth ---------------- */
 function openLogin() { S.loginStep = S.loginStep === "code" && S.loginEmail ? "code" : "start"; renderLogin(); openLayer($("#loginModal")); }
+const agreeBox = id => `<div class="f agree" id="fAgree"><label class="chk"><input type="checkbox" id="${id}" ${ss.get("af_agree") === CONSENT_V ? "checked" : ""}><span>${t("agreeTxt")}</span></label><span class="err"></span></div>`;
 function renderLogin() {
   const b = $("#loginBody");
+  if (S.loginStep === "consent") {
+    b.innerHTML = `<h3 id="loginTitle">${t("consentTitle")}</h3><p class="sub">${t("consentSub")}</p>${agreeBox("cAgree")}<button class="btn btn-p btn-block" type="button" data-consent-ok>${t("consentBtn")}</button>`;
+    return;
+  }
   if (S.loginStep === "start") {
     b.innerHTML = `<h3 id="loginTitle">${t("loginTitle")}</h3><p class="sub">${t("loginSub")}</p>
+      ${agreeBox("lAgree")}
       <button class="gbtn" type="button" id="gLogin"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>${t("google")}</button>
       <div class="or">${t("orEmail")}</div>
       <form id="emailForm" novalidate><div class="f" id="fEmail"><label for="lEmail">${t("email")}</label><input id="lEmail" type="email" inputmode="email" autocomplete="email" value="${esc(S.loginEmail)}" placeholder="name@gmail.com"><span class="err"></span></div>
@@ -706,6 +714,7 @@ async function onSignedIn(session) {
   const first = !S.session;
   S.session = session;
   await loadProfile();
+  await needConsent();
   await loadFreeLeft();
   loadRewards();
   S.loginStep = "start";
@@ -772,6 +781,12 @@ function renderAccount() {
       <button class="btn btn-p btn-block wl-add" type="button" data-mem-start>${t("wlAdd")}</button>` + rewardsHTML() +
       (rq.length ? `<div class="box">${rq.map(r => `<div class="tx"><span>${r.plan === "parivar" ? "Parivar" : "Saathi"} · ${fmt(r.amount)}</span><span class="chip ${r.status === "approved" ? "ok" : r.status === "rejected" ? "no" : "wait"}">${esc(r.status)}</span></div>`).join("")}</div>` : "") +
       (wait() || (tx.length ? `<h6 class="ac-h6">${t("wlTx")}</h6><div class="box">${tx.map(x => `<div class="tx"><span>${esc(x.note || x.kind)}<br><small style="color:var(--ink-3)">${dt(x.created_at)}</small></span><span class="num ${x.amount > 0 ? "pos" : ""}">${x.amount > 0 ? "+" : "−"}${fmt(Math.abs(x.amount))}</span></div>`).join("")}</div>` : ""));
+  } else if (S.accTab === "delete") {
+    body = back(t("delRow")) + `<div class="box del-box"><h5>${t("delTitle")}</h5><p class="tp-sub">${t("delWhat")}</p>
+      <ul class="del-list"><li>${t("delL1")}</li><li>${t("delL2")}</li><li>${t("delL3")}</li><li>${t("delL4")}</li></ul>
+      <p class="tp-sub">${t("delTip")} <button class="linkbtn" type="button" data-export>${t("exRow")}</button></p>
+      <div class="f" id="fDel"><label for="delConfirm">${t("delType")}</label><input id="delConfirm" autocomplete="off" autocapitalize="characters" placeholder="DELETE"><span class="err"></span></div>
+      <button class="btn btn-block del-btn" type="button" data-del-go>${t("delBtn")}</button></div>`;
   } else if (S.accTab === "help") {
     const os = (S.accData?.orders || []).slice(0, 10);
     body = back(t("acHelp")) + `<a class="hp-mail" href="mailto:${esc(C.email)}?subject=${encodeURIComponent("Help – Annadata Fresh Mart")}">${ICO("mail")}<span><b>${t("hpMail")}</b><small>${esc(C.email)}</small></span><svg class="i ch"><use href="#chev"/></svg></a>
@@ -793,11 +808,11 @@ function renderAccount() {
         <button type="button" data-tab="wallet">${ICO("wallet")}<span>${t("acWalletS")}</span><em class="num">${fmt(bal)}</em></button>
         <button type="button" data-tab="help">${ICO("help")}<span>${t("acHelp")}</span></button>
       </div>
-      <div class="ac-grp"><h6>${t("acInfo")}</h6>${row("home", t("acAddr"), "data-open-addr")}${row("profile", t("acProfile"), 'data-tab="profile"')}${row("orders", t("acOrders"), 'data-tab="orders"')}</div>
+      <div class="ac-grp"><h6>${t("acInfo")}</h6>${row("home", t("acAddr"), "data-open-addr")}${row("profile", t("acProfile"), 'data-tab="profile"')}${row("orders", t("acOrders"), 'data-tab="orders"')}${row("receipt", t("exRow"), "data-export")}</div>
       <div class="ac-grp"><h6>${t("acPay")}</h6>${row("wallet", t("acWallet"), 'data-tab="wallet"')}${row("gift", t("acRewards"), 'data-tab="wallet"')}</div>
       <div class="ac-grp"><h6>${t("acOther")}</h6>
         <div class="ac-row">${ICO("lang")}<span>${t("acLang")}</span><div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="${S.lang === "en"}">EN</button><button type="button" data-lang="hi" aria-pressed="${S.lang === "hi"}">हिं</button></div></div>
-        ${row("help", t("acHelp"), 'data-tab="help"')}${row("share", t("acShare"), "data-share-app")}${link("terms", t("acTerms"), "terms.html")}${link("shield", t("acPrivacy"), "privacy.html")}</div>
+        ${row("help", t("acHelp"), 'data-tab="help"')}${row("share", t("acShare"), "data-share-app")}${link("terms", t("acTerms"), "terms.html")}${link("shield", t("acPrivacy"), "privacy.html")}${row("info", t("ckSettings"), "data-cookie-settings")}${row("logout", t("delRow"), 'data-tab="delete"')}</div>
       <button class="ac-row ac-out" type="button" id="logoutBtn">${ICO("logout")}<span>${t("logout")}</span></button>`;
   }
   b.innerHTML = body;
@@ -1413,6 +1428,61 @@ function adLocate(inForm) {
   }, () => { if (msg()) msg().textContent = t("pinDenied"); }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
 }
 
+/* ---------------- cookie consent, data export, account deletion ---------------- */
+function showCookieBar(force) {
+  const bar = $("#ckBar"); if (!bar) return;
+  if (!force && store.get("af_consent", null)) { bar.hidden = true; return; }
+  bar.innerHTML = `<p><b>${t("ckTitle")}</b> ${t("ckText")} <a href="privacy.html#cookies">${t("ckMore")}</a></p>
+    <div class="ck-btns"><button class="btn btn-o" type="button" data-ck="0">${t("ckReject")}</button><button class="btn btn-p" type="button" data-ck="1">${t("ckAccept")}</button></div>`;
+  bar.hidden = false;
+}
+function setConsent(yes) {
+  const was = analyticsOK();
+  store.set("af_consent", { a: yes ? 1 : 0, v: CONSENT_V, at: new Date().toISOString() });
+  $("#ckBar").hidden = true;
+  if (yes) { window.afLoadAnalytics && window.afLoadAnalytics(); track("visit"); toast(t("ckSaved")); return; }
+  // remove analytics cookies and stop scripts already running
+  document.cookie.split(";").map(c => c.split("=")[0].trim()).filter(n => /^(_ga|_gid|_gat|_clck|_clsk|CLID|MUID|ANONCHK|SM)/.test(n))
+    .forEach(n => { for (const d of ["", location.hostname, "." + location.hostname]) document.cookie = `${n}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${d ? "; domain=" + d : ""}`; });
+  try { localStorage.removeItem("af_vid"); } catch {}
+  toast(t("ckSaved"));
+  if (was) setTimeout(() => location.reload(), 600);
+}
+async function needConsent() {
+  if (!S.session || !S.profile || S.profile.terms_version === CONSENT_V) return false;
+  if (ss.get("af_agree") === CONSENT_V) { try { await sb.rpc("record_consent", { p_version: CONSENT_V }); S.profile.terms_version = CONSENT_V; ss.del("af_agree"); return false; } catch {} }
+  return true;
+}
+async function exportData() {
+  const btn = $("[data-export]"); if (btn) btn.disabled = true;
+  try {
+    const { data, error } = await sb.rpc("export_my_data"); if (error) throw error;
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "annadata-my-data-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast(t("exDone"));
+  } catch { toast(t("loadErr")); }
+  if (btn) btn.disabled = false;
+}
+async function deleteAccount() {
+  const v = ($("#delConfirm")?.value || "").trim().toUpperCase();
+  if (v !== "DELETE") return setErr("fDel", t("delType"));
+  setErr("fDel", ""); const btn = $("[data-del-go]"); btn.disabled = true;
+  try {
+    await fnCall("delete-account", { confirm: "DELETE" });
+    try { await sb.auth.signOut({ scope: "local" }); } catch {}
+    ["af_addrs", "af_addr_sel", "af_checkout", "af_pin", "af_login_email", "af_cart"].forEach(k => store.del(k));
+    S.session = null; S.profile = null; S.accData = null; S.rw = null; S.cart = {};
+    closeLayer($("#accDrawer")); renderScratchStrip(); $("#accDot").hidden = true; updateWalletChip(); renderAddrHdr();
+    alert(t("delDone"));
+    location.reload();
+  } catch (e) {
+    const c = e.code || e.message || "";
+    setErr("fDel", c === "WALLET_NOT_EMPTY" ? t("delWallet") : c === "OPEN_ORDERS" ? t("delOpen") : c === "ADMIN_ACCOUNT" ? t("delAdmin") : t("loadErr"));
+    btn.disabled = false;
+  }
+}
+
 /* ---------------- events ---------------- */
 document.addEventListener("click", e => {
   const el = e.target.closest("button,a,[data-cat]"); if (!el) { if (e.target.id === "ov") closeLayer(); return; }
@@ -1458,6 +1528,11 @@ document.addEventListener("click", e => {
   if (d.tpAmt) { const inp = $("#tpAmt"); inp.value = (topAmt() + Number(d.tpAmt)); S.topAmt = inp.value; setErr("fTop", ""); return; }
   if (d.adShare) { const a = AD.list().find(x => x.id === d.adShare); if (!a) return; const txt = addrText(a) + (a.landmark ? ", " + a.landmark : ""); if (navigator.share) navigator.share({ text: txt }).catch(() => {}); else navigator.clipboard.writeText(txt).then(() => toast(t("copied")), () => {}); return; }
   if ("helpSend" in d) return sendHelp();
+  if (d.ck !== undefined) return setConsent(d.ck === "1");
+  if ("cookieSettings" in d) { e.preventDefault(); return showCookieBar(true); }
+  if ("export" in d) return exportData();
+  if ("delGo" in d) return deleteAccount();
+  if ("consentOk" in d) { if (!$("#cAgree").checked) return setErr("fAgree", t("agreeErr")); return (async () => { try { await sb.rpc("record_consent", { p_version: CONSENT_V }); S.profile.terms_version = CONSENT_V; closeLayer($("#loginModal")); if (S.afterConsent === "checkout") { S.afterConsent = null; openCart("checkout"); } } catch { setErr("fAgree", t("loadErr")); } })(); }
   if ("shareApp" in d) { e.preventDefault(); const u = location.origin + location.pathname, m = t("shareMsg"); if (navigator.share) navigator.share({ title: "Annadata Fresh Mart", text: m, url: u }).catch(() => {}); else navigator.clipboard.writeText(m + " " + u).then(() => toast(t("copied")), () => {}); return; }
   if ("memStart" in d) { S.memPlan = "saathi"; return renderAccount(); }
   if ("login" in d) { closeLayer($("#accDrawer")); return openLogin(); }
@@ -1466,14 +1541,14 @@ document.addEventListener("click", e => {
     case "accBtn": return openAccount("home");
     case "walletBtn": return openAccount("wallet");
     case "cartBack": S.view = "cart"; return renderDrawer();
-    case "toCheckout": if (!S.session) { S.afterLogin = "checkout"; return openLogin(); } S.view = "checkout"; track("checkout"); return renderDrawer();
+    case "toCheckout": if (!S.session) { S.afterLogin = "checkout"; return openLogin(); } return needConsent().then(nc => { if (nc) { S.afterConsent = "checkout"; S.loginStep = "consent"; renderLogin(); return openLayer($("#loginModal")); } S.view = "checkout"; track("checkout"); renderDrawer(); });
     case "placeBtn": return placeOrder();
     case "pinUse": return locateMe();
     case "pinPick": return showPinMap();
     case "upiRefBtn": return submitUpiRef();
     case "payNowBtn": return startOnlinePay(S.lastOrder);
     case "toCodBtn": return S.lastOrder && switchToCod(S.lastOrder.id);
-    case "gLogin": return googleLogin();
+    case "gLogin": if (!$("#lAgree").checked) return setErr("fAgree", t("agreeErr")); ss.set("af_agree", CONSENT_V); return googleLogin();
     case "resendBtn": return sendCode(S.loginEmail);
     case "changeEmail": S.loginStep = "start"; return renderLogin();
     case "logoutBtn": return logout();
@@ -1495,7 +1570,8 @@ document.addEventListener("submit", e => {
   if (e.target.id === "emailForm") {
     const v = $("#lEmail").value.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return setErr("fEmail", t("errEmail"));
-    setErr("fEmail", ""); S.loginEmail = v; sendCode(v);
+    if (!$("#lAgree").checked) return setErr("fAgree", t("agreeErr"));
+    setErr("fEmail", ""); setErr("fAgree", ""); ss.set("af_agree", CONSENT_V); S.loginEmail = v; sendCode(v);
   }
   if (e.target.id === "codeForm") { const c = $("#lCode").value.replace(/\D/g, ""); if (c.length < 6) return setErr("fCode", t("errCode")); verifyCode(c); }
   if (e.target.id === "profForm") saveProfile();
@@ -1556,6 +1632,7 @@ async function boot() {
   readAuthErrorFromUrl();
   loadProducts();
   loadStorefront();
+  showCookieBar();
   if (!sb) return;
   track("visit");
   sb.auth.onAuthStateChange((event, session) => {

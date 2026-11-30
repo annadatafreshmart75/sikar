@@ -6,5 +6,5 @@
 -- anonymize_and_check_user(uid) [service_role only]: blocks if wallet > 0 or order in progress,
 --   cancels unpaid awaiting_payment orders, strips name/phone/address/location from orders, clears complaint text
 -- Edge function delete-account: calls the above, then deletes the auth user (profile + wallet rows cascade)
--- NOT YET APPLIED (needs owner OK): daily pg_cron job purge_old_data()
+-- APPLIED 30 Nov 2026 (owner OK): daily pg_cron job purge-old-data at 03:00 IST -> purge_old_data()
 --   site_events > 13 months, job_applications > 12 months (not hired), unpaid wallet_topups > 30 days

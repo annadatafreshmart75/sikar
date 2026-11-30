@@ -698,6 +698,10 @@ async function googleLogin() {
   if (error) loginErr(errText(error));
 }
 async function loadProfile() {
+  await loadProfile0();
+  const f = $("#fest"); if (f) winterGreet(f, S.lang, festName());
+}
+async function loadProfile0() {
   if (!S.session) { S.profile = null; return; }
   const u = S.session.user;
   try {
@@ -736,7 +740,7 @@ async function onSignedIn(session) {
 }
 async function logout() {
   try { await sb.auth.signOut({ scope: "local" }); } catch {}
-  S.session = null; S.profile = null; S.accData = null; S.rw = null; renderScratchStrip(); $("#accDot").hidden = true;
+  S.session = null; S.profile = null; S.accData = null; S.rw = null; renderScratchStrip(); $("#accDot").hidden = true; if ($("#fest")) winterGreet($("#fest"), S.lang, "");
   closeLayer($("#accDrawer")); toast(t("loggedOut"));
 }
 
@@ -1094,6 +1098,63 @@ function pickBanner() {
   const d = todayStr();
   return list.find(b => b.from && b.to && b.from <= d && d <= b.to) || list.find(b => !b.from && !b.to) || null;
 }
+/* ---- winter banner: animated snowman greeting + swaying trees + leaves in the wind ---- */
+function winterScene(fest, lang, name) {
+  if (fest.querySelector(".wscene")) return winterGreet(fest, lang, name);
+  const tree = (cls) => `<svg class="wtree ${cls}" viewBox="-30 -66 60 96" aria-hidden="true"><defs><linearGradient id="tg${cls}" x1="0" x2="1"><stop offset="0" stop-color="#1d5a4a"/><stop offset="1" stop-color="#123c35"/></linearGradient></defs>
+    <rect x="-3.5" y="16" width="7" height="12" rx="1.5" fill="#4a3226"/>
+    <g class="sway"><path d="M0-62 L15-30 H8 L22-6 H11 L27 18 H-27 L-11-6 H-22 L-8-30 H-15Z" fill="url(#tg${cls})"/>
+    <path d="M0-62 L9-43 L3-41 L0-46 L-4-40 L-9-43Z M-8-30 L8-30 L13-21 L5-23 L0-19 L-6-23 L-13-21Z M-11-6 L11-6 L17 4 L7 1 L0 6 L-8 1 L-17 4Z" fill="#fff" opacity=".95"/></g></svg>`;
+  const LC = ["#C8812E", "#A9561F", "#E2A93B", "#B9692A", "#7FA040", "#D48A2C"];
+  const leaf = c => `<svg viewBox="0 0 24 14"><path d="M1 7 C6 0 16 0 23 7 C16 14 6 14 1 7Z" fill="${c}"/><path d="M2 7 H21" stroke="rgba(0,0,0,.28)" stroke-width="1"/></svg>`;
+  const leaves = Array.from({ length: 14 }, (_, i) => `<span class="wleaf" style="top:${(8 + Math.random() * 62).toFixed(0)}%;animation-duration:${(6 + Math.random() * 5).toFixed(1)}s;animation-delay:-${(Math.random() * 10).toFixed(1)}s;--s:${(0.7 + Math.random() * 0.6).toFixed(2)}"><i style="animation-duration:${(0.9 + Math.random() * 0.9).toFixed(2)}s">${leaf(LC[i % LC.length])}</i></span>`).join("");
+  const gusts = [18, 44, 70].map((t, i) => `<b class="wgust" style="top:${t}%;animation-delay:-${i * 1.7}s"></b>`).join("");
+  const hi = lang === "hi";
+  const guy = `<div class="snowguy" aria-hidden="true">
+   <div class="sg-bub"><b></b><span>${hi ? "ठंड आ गई, गरम सब्ज़ी बनाओ 🍲" : "It's cold! Cook something warm 🍲"}</span></div>
+   <svg viewBox="0 0 120 150">
+    <defs>
+     <radialGradient id="sgB" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".65" stop-color="#eef6fc"/><stop offset="1" stop-color="#b9d3e6"/></radialGradient>
+     <linearGradient id="sgS" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3B8FE0"/><stop offset="1" stop-color="#1F5FB0"/></linearGradient>
+     <linearGradient id="sgN" x1="0" x2="1"><stop offset="0" stop-color="#FF9A3C"/><stop offset="1" stop-color="#E96A12"/></linearGradient>
+    </defs>
+    <ellipse cx="60" cy="144" rx="38" ry="5" fill="rgba(20,50,80,.25)"/>
+    <g class="sg-armL"><path d="M30 92 L8 78 M14 82 L6 86 M12 80 L10 72" stroke="#6b4426" stroke-width="3.2" stroke-linecap="round" fill="none"/></g>
+    <g class="sg-armR"><path d="M90 92 L112 74 M106 78 L114 82 M108 77 L108 68" stroke="#6b4426" stroke-width="3.2" stroke-linecap="round" fill="none"/></g>
+    <circle cx="60" cy="112" r="32" fill="url(#sgB)"/>
+    <circle cx="60" cy="104" r="2.6" fill="#24384a"/><circle cx="60" cy="118" r="2.6" fill="#24384a"/>
+    <g class="sg-head">
+     <circle cx="60" cy="58" r="25" fill="url(#sgB)"/>
+     <g class="sg-eyes"><ellipse cx="51" cy="54" rx="3.2" ry="3.8" fill="#1d2b38"/><ellipse cx="69" cy="54" rx="3.2" ry="3.8" fill="#1d2b38"/><circle cx="52.2" cy="52.6" r="1.1" fill="#fff"/><circle cx="70.2" cy="52.6" r="1.1" fill="#fff"/></g>
+     <ellipse cx="45" cy="64" rx="4.5" ry="2.8" fill="#FF8FA3" opacity=".55"/><ellipse cx="75" cy="64" rx="4.5" ry="2.8" fill="#FF8FA3" opacity=".55"/>
+     <path d="M59 58 L79 62 L59 63 Z" fill="url(#sgN)"/>
+     <path class="sg-mouth" d="M51 68 Q60 71 69 68" stroke="#1d2b38" stroke-width="2.4" stroke-linecap="round" fill="#7a2230">
+      <animate attributeName="d" dur="6s" repeatCount="indefinite" keyTimes="0;.08;.16;.6;.7;1" values="M51 68 Q60 71 69 68;M48 66 Q60 80 72 66;M48 66 Q60 80 72 66;M48 66 Q60 80 72 66;M51 68 Q60 71 69 68;M51 68 Q60 71 69 68"/>
+     </path>
+     <g class="sg-hat"><rect x="38" y="30" width="44" height="6" rx="3" fill="#24384a"/><rect x="45" y="10" width="30" height="22" rx="3" fill="#2d4459"/><rect x="45" y="24" width="30" height="5" fill="#E2453A"/></g>
+    </g>
+    <path d="M38 80 Q60 90 82 80 L82 88 Q60 97 38 88Z" fill="url(#sgS)"/>
+    <g class="sg-tail"><path d="M70 86 L80 112 L70 114 L64 90Z" fill="url(#sgS)"/><path d="M71 106 L80 112 M69 109 L77 115" stroke="#9cc8f5" stroke-width="1.4"/></g>
+   </svg>
+   <i class="sg-puff"></i><i class="sg-puff p2"></i>
+  </div>`;
+  const sc = document.createElement("div");
+  sc.className = "wscene"; sc.setAttribute("aria-hidden", "true");
+  sc.innerHTML = tree("t1") + tree("t2") + tree("t3") + gusts + leaves;
+  fest.appendChild(sc);
+  fest.insertAdjacentHTML("beforeend", guy);
+  winterGreet(fest, lang, name);
+}
+/* "Ram Ram sa, Devansh ji!" when we know the customer's name (first word of profile name only) */
+function winterGreet(fest, lang, name) {
+  const b = fest.querySelector(".sg-bub b"); if (!b) return;
+  const n = String(name || "").trim().split(/\s+/)[0].replace(/[^\p{L}\p{M}.'-]/gu, "").slice(0, 14);
+  const hi = lang === "hi";
+  const sp = fest.querySelector(".sg-bub span"); if (sp) sp.textContent = hi ? "ठंड आ गई, गरम सब्ज़ी बनाओ 🍲" : "It's cold! Cook something warm 🍲";
+  b.textContent = n ? (hi ? `राम राम सा, ${n} जी! 🙏` : `Ram Ram sa, ${n} ji! 🙏`) : (hi ? "राम राम सा! 🙏" : "Ram Ram sa! 🙏");
+}
+
+const festName = () => (S.profile && S.profile.full_name) || "";
 function renderHomeTop() {
   const fest = $("#fest"); if (!fest) return;
   const b = pickBanner() || { theme: "farm", en_title: "Fresh every morning", hi_title: "हर सुबह ताज़ा", en_sub: t("heroLead"), hi_sub: t("heroLead") };
@@ -1108,6 +1169,8 @@ function renderHomeTop() {
     fx.dataset.k = key; fx.className = "fx" + (th.up ? " up" : "");
     fx.innerHTML = Array.from({ length: 16 }, (_, i) => `<i style="left:${(i * 6.3 + Math.random() * 4).toFixed(1)}%;font-size:${(12 + Math.random() * 16).toFixed(0)}px;animation-duration:${(7 + Math.random() * 7).toFixed(1)}s;animation-delay:-${(Math.random() * 12).toFixed(1)}s">${th.fx[i % th.fx.length]}</i>`).join("");
   }
+  if (key === "winter") winterScene(fest, S.lang, festName());
+  else fest.querySelectorAll(".wscene,.snowguy").forEach(e => e.remove());
   const ids = (b.pics && b.pics.length ? b.pics : ["gj", "mr", "gb"]);
   const ps = ids.map(id => S.products.find(p => p.id === id)).filter(Boolean).slice(0, 3);
   $("#festPics").innerHTML = ps.map(p => `<img src="${imgSrc(p)}" alt="" width="200" height="200">`).join("");
@@ -1649,7 +1712,7 @@ async function boot() {
         if (!S.session || S.session.user.id !== session.user.id) onSignedIn(session); else S.session = session;
         if (/[?&]code=/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash);
       } else if (session && event === "TOKEN_REFRESHED") S.session = session;
-      else if (event === "SIGNED_OUT") { S.session = null; S.profile = null; $("#accDot").hidden = true; }
+      else if (event === "SIGNED_OUT") { S.session = null; S.profile = null; $("#accDot").hidden = true; if ($("#fest")) winterGreet($("#fest"), S.lang, ""); }
     }, 0);
   });
   if (location.hash === "#story") openStory();

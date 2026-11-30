@@ -104,11 +104,17 @@ async function mfaView() {
   app.innerHTML = `<div class="card login"><h2>🔐 2-step verification lagaiye</h2>
     <p class="sub">Admin panel ab sirf 2-step verification ke saath khulega. Ek baar ka setup:</p>
     <ol class="sub" style="text-align:left;line-height:1.6"><li>Phone mein <b>Google Authenticator</b> (ya Microsoft Authenticator / Authy) install karein.</li><li>App mein <b>+</b> dabakar ye QR scan karein.</li><li>App mein aaya 6-digit code neeche daalein.</li></ol>
-    <img src="${en.totp.qr_code}" alt="QR code" width="200" height="200" style="display:block;margin:10px auto;background:#fff;padding:8px;border-radius:12px">
+    <div class="qrbox" style="width:216px;margin:10px auto;background:#fff;padding:8px;border-radius:12px">${qrHTML(en.totp.qr_code)}</div>
     <p class="sub" style="word-break:break-all">QR scan na ho to ye key type karein:<br><code style="user-select:all">${esc(en.totp.secret)}</code></p>
     <p class="sub"><b>Zaroori:</b> ye key kisi safe jagah (diary) mein likh lein, ya do phone mein scan kar lein. Phone kho gaya to isi key se wapas setup hoga.</p>
     <input id="mfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456">
     <button class="btn p" onclick="verifyMfa('${en.id}')">Verify & start</button> <button class="btn" onclick="logout()">Logout</button><p class="err" id="msg"></p></div>`;
+}
+function qrHTML(q) {
+  q = String(q || "").trim();
+  if (q.startsWith("<svg")) return q.replace("<svg", '<svg width="200" height="200"');
+  if (q.startsWith("data:image/svg+xml;utf-8,") || q.startsWith("data:image/svg+xml,")) return decodeURIComponent(q.slice(q.indexOf(",") + 1)).replace("<svg", '<svg width="200" height="200"');
+  return `<img src="${esc(q)}" alt="QR code" width="200" height="200">`;
 }
 let mfaBusy = false;
 async function verifyMfa(id) {

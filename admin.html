@@ -100,6 +100,16 @@ body{background:#F3F6EF}
 .badge.n{background:#EEE;color:#555}.mrow{padding:10px 0;border-bottom:1px solid #F0F3EC}
 .sec{color:var(--deep);margin:18px 0 8px}
 .stat img{display:block;margin-bottom:4px}
+
+.tipbar{background:#FFF8E6;border:1px solid #F0DDA8;color:#6b4a12;border-radius:12px;padding:9px 12px;margin-bottom:12px;font-size:14px}
+.seg{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12.5px;font-weight:700;background:#EEF2EA;color:#1F4D2B}
+.seg.s-pakka{background:#2f8a3a;color:#fff}.seg.s-so_raha{background:#FFF1D6;color:#8a5a00}.seg.s-khoya{background:#FBE3DF;color:#9b2c1d}.seg.s-naya{background:#E3F0FB;color:#1d5a8a}.seg.s-no_order{background:#eee;color:#555}
+.tag{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11.5px;font-weight:700;background:#F1EDE2;color:#5a4a2a}.tag.g{background:#E6F0DC;color:#1F4D2B}.tag.r{background:#FBE3DF;color:#9b2c1d}
+tr.click{cursor:pointer}tr.click:hover{background:#F7FAF4}tr.dim{opacity:.55}
+.cmp.late{border-color:#E8A090;box-shadow:0 0 0 2px #FBE3DF}
+.cphotos{display:flex;gap:8px;margin:8px 0}.cphotos img{width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.ritem{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}.ritem select{flex:1;min-width:120px}
+.tagck{display:inline-flex;gap:4px;align-items:center;margin:0 10px 6px 0;font-size:14px}
 #atoast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(30px);background:#14301C;color:#fff;padding:11px 18px;border-radius:99px;font-weight:700;opacity:0;transition:.25s;z-index:60}#atoast.on{opacity:1;transform:translateX(-50%)}
 @media(max-width:900px){.shell{grid-template-columns:1fr}.side{position:fixed;left:0;top:0;height:100vh;width:260px;z-index:40;transform:translateX(-100%);transition:.25s}body.navopen .side{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.35)}.hamb{display:block}.shell{background:none}.kpis{grid-template-columns:1fr 1fr;gap:8px}.kpi{flex-direction:column;align-items:flex-start;gap:4px;padding:12px}.kpi img{width:32px;height:32px}.kpi b{font-size:19px}.sc-n{grid-template-columns:1fr 1fr 1fr}.grid2{grid-template-columns:1fr}.mainp{padding:14px 12px 40px}.frm label.w{grid-column:auto}.pl b{font-size:28px}}
 @media print{.side,.ttl,header,.rng,.panel:not(:first-child){display:none!important}.shell{display:block}}
@@ -225,13 +235,6 @@ function orderCardA(o) {
     💰 ${o.pay_method === "cod" ? "Delivery par payment" : o.pay_method === "wallet" ? "Wallet / inaam se (kuch lena nahi)" : o.pay_method === "online" ? "Online (Razorpay)" : "UPI"} · items ${fmt(o.subtotal)} + delivery ${fmt(o.delivery_fee)} · ${o.paid ? "<b style='color:var(--leaf)'>PAID</b>" : "<b>Paisa baaki</b>"}${o.upi_ref ? " · UPI ref: <b>" + esc(o.upi_ref) + "</b>" : ""}${o.rzp_payment_id ? " · Razorpay: <b>" + esc(o.rzp_payment_id) + "</b>" : ""}</div>${rewardBox(o)}
     <div class="row acts">${act}</div></div>`;
 }
-async function customers() {
-  const { data, error } = await sb.rpc("admin_customers", { p_search: CUST_Q || null });
-  if (error) return $("#body").innerHTML = `<p class="err">${esc(error.message)}</p>`;
-  $("#body").innerHTML = `<div class="filters"><input id="cq" placeholder="Naam, phone, email ya area se dhundo" value="${esc(CUST_Q)}" style="flex:1;min-width:220px" onkeydown="if(event.key==='Enter'){CUST_Q=this.value;customers()}"> <button class="btn s p" onclick="CUST_Q=$('#cq').value;customers()">Dhundo</button></div>
-    <p class="sub">${data.length} customers · naam par click karo, pura data khulega</p>` +
-    (data.length ? `<div class="tbl"><table><thead><tr><th>Customer</th><th>Phone</th><th>Orders</th><th>Total shopping</th><th>Aakhri order</th></tr></thead><tbody>${data.map(c => `<tr onclick="openCustomer('${c.id}')"><td><b>${esc(c.full_name || "—")}</b><br><span class="sub">${esc(c.email || "")}</span></td><td>${esc(c.phone || "—")}</td><td>${c.orders}</td><td><b>${fmt(c.spent)}</b></td><td>${c.last_order_at ? dt(c.last_order_at) : "—"}</td></tr>`).join("")}</tbody></table></div>` : `<p class="sub">Koi customer nahi mila.</p>`);
-}
 async function openCustomer(id) {
   if (!id || id === "null") return;
   const pane = $("#pane"); pane.classList.add("open"); $("#paneIn").innerHTML = "<p>Loading…</p>";
@@ -241,7 +244,7 @@ async function openCustomer(id) {
   const itemsAll = {}; c.orders.filter(o => o.status !== "cancelled").forEach(o => (o.items || []).forEach(i => { itemsAll[i.name] = (itemsAll[i.name] || 0) + i.qty; }));
   const prov = (c.providers || []).filter(Boolean).map(p => p === "google" ? "Google" : p === "email" ? "Email code" : p).join(", ");
   $("#paneIn").innerHTML = `<button class="btn s" style="float:right" onclick="$('#pane').classList.remove('open')">✕ Band karo</button>
-    <h2 style="margin:0 0 4px">${esc(c.full_name || "—")}</h2><p class="sub">Customer since ${dt(c.joined)}</p>
+    <h2 style="margin:0 0 4px">${esc(c.full_name || "—")}</h2><p class="sub">Customer since ${dt(c.joined)}</p>${await noteCard(id)}
     <div class="stats"><div class="stat"><b>${c.orders.filter(o => o.status !== "cancelled").length}</b>Orders</div><div class="stat money"><b>${fmt(spent)}</b>Total shopping (delivered)</div><div class="stat"><b>${done.length ? fmt(Math.round(spent / done.length)) : "—"}</b>Average order</div><div class="stat"><b>${fmt(c.balance)}</b>Wallet</div></div>
     <div class="card"><b>Contact</b><div class="sub" style="margin-top:6px;line-height:1.8">📧 ${esc(c.email || "—")}<br>📞 ${c.phone ? `<a href="tel:+91${esc(c.phone)}">${esc(c.phone)}</a> · <a target="_blank" rel="noopener" href="https://wa.me/91${esc(c.phone)}">WhatsApp</a>` : "—"}<br>📍 ${esc(c.address || "—")}${c.landmark ? ", " + esc(c.landmark) : ""}</div></div>
     <div class="card"><b>Login</b><div class="sub" style="margin-top:6px;line-height:1.8">Login tareeka: ${esc(prov || "—")}<br>Account bana: ${dt(c.joined)}<br>Aakhri login: ${c.last_login ? dt(c.last_login) : "—"}</div></div>
@@ -358,14 +361,6 @@ async function riders() {
 }
 async function addRider() { const { error } = await sb.rpc("admin_save_rider", { p_email: $("#re").value, p_name: $("#rn").value, p_active: true }); if (error) $("#rmsg").textContent = "Naam aur sahi email daalo"; else riders(); }
 async function toggleRider(em, nm, on) { const { error } = await sb.rpc("admin_save_rider", { p_email: em, p_name: nm, p_active: on }); if (error) alert(error.message); riders(); }
-async function complaints() {
-  const { data, error } = await sb.from("complaints").select("*").order("created_at", { ascending: false }).limit(100);
-  if (error) return $("#body").innerHTML = `<p class="err">${esc(error.message)}</p>`;
-  const ppl = await names(data.map(c => c.user_id));
-  $("#body").innerHTML = data.length ? data.map(c => { const p = ppl[c.user_id] || {}; return `<div class="card"><div class="row"><span class="b">${c.order_id ? "Order #" + c.order_id : "General"} · ${esc(p.full_name || p.email || "")}</span><span class="badge ${c.status === "open" ? "w" : ""}">${c.status === "open" ? "Khuli" : "Hal ho gayi"}</span></div>
-    <p style="margin:8px 0">${esc(c.message)}</p><div class="sub">${dt(c.created_at)}${p.phone ? ` · <a href="tel:+91${esc(p.phone)}">${esc(p.phone)}</a>` : ""}</div>
-    ${c.status === "open" ? `<button class="btn s g" style="margin-top:8px" onclick="resolveC(${c.id})">Hal ho gaya</button>` : ""}</div>`; }).join("") : `<p class="sub">Koi shikayat nahi 🎉</p>`;
-}
 async function resolveC(id) { const { error } = await sb.rpc("admin_resolve_complaint", { p_id: id }); if (error) alert(error.message); complaints(); }
 async function setStatus(id, s) { if (s === "cancelled" && !confirm("Order cancel karein? Wallet order ho to paisa wapas jayega.")) return orders(); const { error } = await sb.rpc("admin_set_order_status", { p_id: id, p_status: s }); if (error) alert(error.message); orders(); }
 async function markPaid(id) { if (!confirm("Payment mil gaya? Paid mark karein?")) return; const { error } = await sb.rpc("admin_mark_paid", { p_id: id }); if (error) alert(error.message); if (tab === "orders") orders(); }
@@ -511,9 +506,9 @@ function rewardBox(o) {
 let ROLE = "admin";
 const NAV = [
   ["Business", [["home", "home", "Dashboard"], ["fin", "chart", "Hisaab · Profit / Loss"]]],
-  ["Roz ka kaam", [["orders", "orders", "Orders"], ["buy", "cart2", "Kharidari"], ["riders", "rider", "Delivery boys"], ["complaints", "warn", "Shikayat"]]],
+  ["Roz ka kaam", [["orders", "orders", "Orders"], ["tokri", "cart", "Tokri (har hafte)"], ["buy", "cart2", "Kharidari"], ["riders", "rider", "Delivery boys"], ["complaints", "warn", "Shikayat"]]],
   ["Paisa", [["expenses", "expense", "Kharche"], ["team", "people", "Team & salary"], ["invest", "bank", "Investment"], ["payments", "wallet", "Payments"], ["members", "pay", "Wallet top-ups"]]],
-  ["Customers & dukaan", [["customers", "profile", "Customers"], ["visitors", "bars", "Visitors"], ["products", "fresh", "Sabzi & rate"], ["offers", "gift", "Offers & Scratch"], ["stores", "store", "Stores & charge"]]],
+  ["Customers & dukaan", [["customers", "profile", "Customers"], ["visitors", "bars", "Visitors"], ["products", "fresh", "Sabzi & rate"], ["recipes", "chai", "Recipes"], ["offers", "gift", "Offers & Scratch"], ["stores", "store", "Stores & charge"]]],
   ["Settings", [["managers", "briefcase", "Managers"], ["apps", "hand", "Team form"]]]
 ];
 const MGR_TABS = ["orders", "buy"];
@@ -537,7 +532,7 @@ function render() {
   app.innerHTML = `<div class="shell"><aside class="side" id="side">${nav}${ROLE === "manager" ? `<p class="mgr-note">Manager access: sirf orders aur kharidari list.</p>` : ""}</aside>
     <section class="mainp"><div class="ttl"><button class="hamb" type="button" onclick="document.body.classList.toggle('navopen')" aria-label="Menu">☰</button><img src="assets/ic/${cur[1]}.png" alt="" width="40" height="40"><h1>${cur[2]}</h1></div><div id="body"><p class="sub">Loading…</p></div></section></div>`;
   document.body.classList.remove("navopen");
-  ({ home, fin, orders, buy, riders, complaints, expenses, team, invest, payments, members, customers, visitors, products, offers, stores, managers, apps })[tab]();
+  ({ home, fin, orders, tokri, buy, riders, complaints, expenses, team, invest, payments, members, customers, visitors, products, recipes, offers, stores, managers, apps })[tab]();
 }
 
 /* ---------- shared finance widgets ---------- */
@@ -788,6 +783,131 @@ async function saveMgr(em, nm, act) {
   toast("Save ho gaya"); managers();
 }
 async function delMgr(em) { if (!confirm(em + " ko hata dein?")) return; const { error } = await sb.rpc("admin_delete_manager", { p_email: em }); if (error) return alert(error.message); managers(); }
+
+/* ================= Customer care: CRM, complaints with photos + refund, ratings, tokri, recipes ================= */
+const SEG = { all: ["Sab", ""], naya: ["Naya (1 order)", "2 din baad poochho: sabzi kaisi thi?"], chalu: ["Chalu", ""], pakka: ["Pakka (mahine mein 4+)", "Kabhi-kabhi free dhaniya-mirchi, naye combo pehle"], so_raha: ["So raha (10–30 din)", "Yaad dilao ya chhota coupon"], khoya: ["Khoya (30+ din)", "Call karke poochho kya kami thi"], no_order: ["Login kiya, order nahi", "Pehle order ka bharosa do"] };
+let CRM = null, CRM_SEG = "all";
+async function customers() {
+  const { data, error } = await sb.rpc("admin_crm");
+  if (error) return $("#body").innerHTML = errBox(error);
+  CRM = data || [];
+  const cnt = k => k === "all" ? CRM.length : CRM.filter(c => c.seg === k).length;
+  const q = (CUST_Q || "").toLowerCase();
+  const list = CRM.filter(c => (CRM_SEG === "all" || c.seg === CRM_SEG) && (!q || [c.full_name, c.phone, c.email, ...(c.tags || [])].join(" ").toLowerCase().includes(q)));
+  const sb_ = s => `<span class="seg s-${s}">${SEG[s] ? SEG[s][0].split(" (")[0] : s}</span>`;
+  $("#body").innerHTML = `<div class="rng">${Object.keys(SEG).map(k => `<button class="chip${CRM_SEG === k ? " on" : ""}" onclick="CRM_SEG='${k}';customers()">${SEG[k][0]} · ${cnt(k)}</button>`).join("")}</div>
+    ${SEG[CRM_SEG][1] ? `<div class="tipbar">💡 ${SEG[CRM_SEG][1]}</div>` : ""}
+    <div class="filters"><input id="cq" placeholder="Naam, phone, email ya tag se dhundo" value="${esc(CUST_Q)}" style="flex:1;min-width:220px" onkeydown="if(event.key==='Enter'){CUST_Q=this.value;customers()}"> <button class="btn s p" onclick="CUST_Q=$('#cq').value;customers()">Dhundo</button></div>
+    <div class="panel">${list.length ? `<div class="tbl"><table><thead><tr><th>Customer</th><th>Group</th><th>Orders</th><th>Kul kharida</th><th>Aakhri order</th><th>Rating</th><th>Wallet</th></tr></thead><tbody>${list.map(c => `<tr class="click" onclick="openCustomer('${c.id}')"><td><b>${esc(c.full_name || "—")}</b>${(c.tags || []).map(t => ` <span class="tag">${esc(t)}</span>`).join("")}${c.has_basket ? ' <span class="tag g">🧺 Tokri</span>' : ""}${c.open_complaints ? ' <span class="tag r">Shikayat</span>' : ""}<br><span class="sub">${esc(c.phone || c.email || "")}${c.referred_by ? " · dost: " + esc(c.referred_by) : ""}</span>${c.note ? `<br><span class="sub">📝 ${esc(c.note.slice(0, 60))}</span>` : ""}</td><td>${sb_(c.seg)}</td><td>${c.orders}</td><td><b>${fmt(c.spent)}</b></td><td>${c.last_order ? dt(c.last_order) : "—"}</td><td>${c.rating ? ["", "😞", "😐", "😊"][Math.round(c.rating)] + " " + c.rating : "—"}</td><td>${fmt(c.balance)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="sub">Is group mein koi nahi.</p>`}</div>`;
+}
+async function noteCard(id) {
+  const { data } = await sb.from("customer_notes").select("note,tags").eq("user_id", id).maybeSingle();
+  const n = data || { note: "", tags: [] };
+  return `<div class="card"><b>📝 Note aur tag (sirf admin dekhta hai)</b>
+    <textarea id="cnNote" rows="3" style="width:100%;margin-top:6px" placeholder="Jaise: bhindi kadak chahiye, gate par mat chhodo">${esc(n.note || "")}</textarea>
+    <input id="cnTags" style="width:100%;margin-top:6px" placeholder="Tag comma se: VIP, Jain, Dhaba" value="${esc((n.tags || []).join(", "))}">
+    <button class="btn s p" style="margin-top:8px" onclick="saveNote('${id}')">Save</button></div>`;
+}
+async function saveNote(id) {
+  const tags = $("#cnTags").value.split(",").map(s => s.trim()).filter(Boolean).slice(0, 8);
+  const { error } = await sb.rpc("admin_save_note", { p_user: id, p_note: $("#cnNote").value.trim(), p_tags: tags });
+  if (error) return alert(error.message); toast("Note save ho gaya"); if (tab === "customers") customers();
+}
+const CAUSE = { supplier: "Maal kharab (supplier)", packing: "Packing", delivery: "Delivery", customer: "Customer ki galti", other: "Other" };
+let CMP_F = "open";
+async function complaints() {
+  let q = sb.from("complaints").select("*").order("created_at", { ascending: false }).limit(100);
+  if (CMP_F !== "all") q = q.eq("status", CMP_F);
+  const [{ data, error }, { data: bad }] = await Promise.all([q, sb.from("order_ratings").select("order_id,user_id,stars,note,created_at").eq("stars", 1).gte("created_at", new Date(Date.now() - 14 * 864e5).toISOString()).order("created_at", { ascending: false })]);
+  if (error) return $("#body").innerHTML = errBox(error);
+  const ppl = await names([...data.map(c => c.user_id), ...(bad || []).map(b => b.user_id)]);
+  const paths = data.flatMap(c => c.photos || []);
+  let urls = {};
+  if (paths.length) { const { data: s } = await sb.storage.from("complaint-photos").createSignedUrls(paths, 3600); (s || []).forEach(x => { if (x.signedUrl) urls[x.path] = x.signedUrl; }); }
+  const ords = {}; const oids = [...new Set(data.map(c => c.order_id).filter(Boolean))];
+  if (oids.length) { const { data: os } = await sb.from("orders").select("id,total").in("id", oids); (os || []).forEach(o => ords[o.id] = o.total); }
+  const age = s => { const h = (Date.now() - new Date(s)) / 36e5; return h < 1 ? Math.round(h * 60) + " min pehle" : Math.round(h) + " ghante pehle"; };
+  $("#body").innerHTML = `<div class="rng">${[["open", "Khuli"], ["resolved", "Hal ho gayi"], ["all", "Sab"]].map(([k, l]) => `<button class="chip${CMP_F === k ? " on" : ""}" onclick="CMP_F='${k}';complaints()">${l}</button>`).join("")}</div>
+    <div class="tipbar">⏱ Niyam: har shikayat ka jawab 2 ghante ke andar. Photo dekh ke sahi lage to paisa wallet mein wapas, ya agle din sabzi badal do.</div>
+    ${(bad || []).length ? `<div class="panel"><div class="ph"><h3>😞 Kharab rating (14 din)</h3></div>${bad.map(b => { const p = ppl[b.user_id] || {}; return `<div class="row mrow"><span>Order #${b.order_id} · ${esc(p.full_name || p.email || "")}${b.note ? " · " + esc(b.note) : ""}</span><span class="sub">${dt(b.created_at)}${p.phone ? ` · <a href="tel:+91${esc(p.phone)}">📞 Call</a>` : ""}</span></div>`; }).join("")}</div>` : ""}
+    ${data.length ? data.map(c => { const p = ppl[c.user_id] || {}, late = c.status === "open" && Date.now() - new Date(c.created_at) > 2 * 36e5; return `<div class="card cmp${late ? " late" : ""}"><div class="row"><span class="b">${c.order_id ? "Order #" + c.order_id + (ords[c.order_id] ? " · " + fmt(ords[c.order_id]) : "") : "General"} · ${esc(p.full_name || p.email || "")}</span><span class="badge ${c.status === "open" ? "w" : ""}">${c.status === "open" ? (late ? "⚠️ " : "") + age(c.created_at) : "Hal ho gayi"}</span></div>
+      ${(c.items || []).length ? `<p style="margin:6px 0"><b>Kharab:</b> ${c.items.map(i => `${esc(i.name)} (${esc(i.opt || "")}) × ${i.qty}`).join(", ")}</p>` : ""}
+      ${c.message ? `<p style="margin:6px 0">${esc(c.message)}</p>` : ""}
+      ${(c.photos || []).length ? `<div class="cphotos">${c.photos.map(ph => urls[ph] ? `<a href="${urls[ph]}" target="_blank" rel="noopener"><img src="${urls[ph]}" alt="photo"></a>` : "").join("")}</div>` : ""}
+      <div class="sub">${dt(c.created_at)}${p.phone ? ` · <a href="tel:+91${esc(p.phone)}">${esc(p.phone)}</a>` : ""}</div>
+      ${c.status === "open" ? `<div class="frm" style="margin-top:10px"><label>Wallet mein wapas ₹<input id="rf${c.id}" inputmode="numeric" placeholder="0 = sirf hal kiya"></label>
+        <label>Wajah<select id="cs${c.id}">${Object.entries(CAUSE).map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></label>
+        <label class="w">Customer ko kya bataayein<input id="rn${c.id}" placeholder="Jaise: tamatar kal badal denge"></label>
+        <button class="btn p" onclick="settleC(${c.id})">Hal karo</button></div>`
+      : `<div class="sub" style="margin-top:6px">✓ ${c.refund ? "₹" + c.refund + " wallet mein wapas · " : ""}${CAUSE[c.cause] || ""}${c.resolution ? " · " + esc(c.resolution) : ""}</div>`}</div>`; }).join("") : `<p class="sub">Koi shikayat nahi 🎉</p>`}`;
+}
+async function settleC(id) {
+  const amt = num($("#rf" + id).value);
+  if (amt && !confirm(`₹${amt} customer ke wallet mein wapas daalein?`)) return;
+  const { error } = await sb.rpc("admin_settle_complaint", { p_id: id, p_refund: amt, p_cause: $("#cs" + id).value, p_note: $("#rn" + id).value.trim() || null });
+  if (error) return alert(error.message === "MORE_THAN_ORDER" ? "Order ki rakam se zyada wapas nahi kar sakte" : error.message);
+  toast(amt ? "Paisa wallet mein wapas, shikayat band" : "Shikayat band"); complaints();
+}
+
+/* ---- Tokri (repeat baskets) ---- */
+async function tokri() {
+  const { data, error } = await sb.from("baskets").select("*").order("created_at", { ascending: false });
+  if (error) return $("#body").innerHTML = errBox(error);
+  const ppl = await names(data.map(b => b.user_id));
+  if (!window.__PRODS) { const { data: ps } = await sb.from("products").select("id,name_en,options").order("sort"); window.__PRODS = ps || []; }
+  const nm = it => { const p = window.__PRODS.find(x => x.id === it.id), o = p && (p.options || []).find(o => o.k === it.opt); return `${p ? p.name_en : it.id} ${o ? o.en : it.opt} × ${it.qty}`; };
+  const DN = ["", "Som", "Mangal", "Budh", "Guru", "Shukra", "Shani", "Ravi"];
+  const act = data.filter(b => b.active);
+  $("#body").innerHTML = `<div class="kpis">${kpi("Chalu tokri", act.length, "cart")}${kpi("Customer", new Set(act.map(b => b.user_id)).size, "people")}${kpi("Kal ki tokri", act.filter(b => b.days.includes(((new Date().getDay() + 1) % 7) || 7)).length, "calendar")}</div>
+    <div class="tipbar">🧺 Har raat 9:05 baje kal wali tokri apne aap order ban jaati hai aur Orders mein aa jaati hai. Agar order nahi bana (jaise wallet mein paisa kam), to wajah neeche dikhegi.</div>
+    <div class="panel">${data.length ? `<div class="tbl"><table><thead><tr><th>Customer</th><th>Tokri</th><th>Din</th><th>Samay · Payment</th><th>Aakhri baar</th></tr></thead><tbody>${data.map(b => { const p = ppl[b.user_id] || {}; return `<tr class="${b.active ? "" : "dim"}"><td><b>${esc(p.full_name || p.email || "")}</b><br><span class="sub">${esc(b.phone || "")}</span></td><td><b>${esc(b.title || "")}</b><br><span class="sub">${esc(b.items.map(nm).join(", "))}</span></td><td>${b.days.map(d => DN[d]).join(", ")}${b.active ? "" : "<br><span class='badge n'>Ruki</span>"}${b.skip_date ? `<br><span class="sub">Chhoda: ${esc(b.skip_date)}</span>` : ""}</td><td>${esc(b.slot)}<br><span class="sub">${b.pay === "wallet" ? "Wallet" : "COD (pehle wallet)"}</span></td><td>${b.last_run ? esc(b.last_run) + (b.last_order ? ` · #${b.last_order}` : "") : "—"}${b.last_error ? `<br><span class="err">${esc(/LOW_BALANCE/.test(b.last_error) ? "Wallet mein paisa kam tha" : /ITEM_UNAVAILABLE|NO_ITEMS/.test(b.last_error) ? "Sabzi band thi" : /OUT_OF_AREA/.test(b.last_error) ? "Pata area se bahar" : b.last_error)}</span>` : ""}</td></tr>`; }).join("")}</tbody></table></div>` : `<p class="sub">Abhi kisi ne tokri nahi banayi.</p>`}</div>`;
+}
+
+/* ---- Recipes ("Aaj kya banaye?") ---- */
+const RTAGS = { healthy: "Halka/healthy", quick: "Jhatpat", no_onion_garlic: "Bina pyaz-lehsun", jain: "Jain", kids: "Bachchon ki pasand" };
+let RCP = [];
+async function recipes() {
+  const [{ data, error }, { data: ps }] = await Promise.all([sb.from("recipes").select("*").order("sort"), sb.from("products").select("id,name_en,options,active").order("sort")]);
+  if (error) return $("#body").innerHTML = errBox(error);
+  RCP = data; window.__PRODS = ps || [];
+  $("#body").innerHTML = `<div class="row" style="margin-bottom:10px"><p class="sub" style="margin:0">Website par "Aaj kya banaye?" mein ye recipes dikhti hain. Har recipe 4 logon ke hisaab se; customer apne ghar ke logon ke hisaab se badha-ghata sakta hai.</p><button class="btn p" onclick="editRecipe()">➕ Nayi recipe</button></div>
+    <div class="panel"><div class="tbl"><table><thead><tr><th>Recipe</th><th>Tag</th><th>Sabzi</th><th>Dikhao</th><th></th></tr></thead><tbody>${data.map(r => `<tr class="${r.active ? "" : "dim"}"><td><b>${esc(r.title_en)}</b><br><span class="sub">${esc(r.title_hi || "")} · ${r.time_min} min</span></td><td>${r.tags.map(t => `<span class="tag">${RTAGS[t] || t}</span>`).join(" ")}</td><td class="sub">${r.items.map(i => (window.__PRODS.find(p => p.id === i.id) || {}).name_en || i.id).join(", ")}</td><td><input type="checkbox" ${r.active ? "checked" : ""} onchange="toggleRecipe(${r.id},this.checked)"></td><td><button class="btn s" onclick="editRecipe(${r.id})">Badlo</button></td></tr>`).join("")}</tbody></table></div></div>`;
+}
+async function toggleRecipe(id, on) { const { error } = await sb.from("recipes").update({ active: on }).eq("id", id); if (error) alert(error.message); }
+function rItemRow(it) {
+  const P = window.__PRODS, p = P.find(x => x.id === it.id) || P[0] || { options: [] };
+  return `<div class="ritem"><select class="riP" onchange="this.parentNode.outerHTML=rItemRow({id:this.value,opt:'',qty:1})">${P.map(x => `<option value="${x.id}" ${x.id === p.id ? "selected" : ""}>${esc(x.name_en)}${x.active ? "" : " (band)"}</option>`).join("")}</select>
+    <select class="riO">${(p.options || []).map(o => `<option value="${o.k}" ${o.k === it.opt ? "selected" : ""}>${esc(o.en)}</option>`).join("")}</select>
+    <input class="riQ" type="number" min="1" max="10" value="${it.qty || 1}" style="width:60px"><button class="btn s r" onclick="this.parentNode.remove()">✕</button></div>`;
+}
+function editRecipe(id) {
+  const r = RCP.find(x => x.id === id) || { title_en: "", title_hi: "", desc_en: "", desc_hi: "", time_min: 30, tags: [], items: [], pantry_en: "", pantry_hi: "", steps_en: [], steps_hi: [], img: "", active: true, sort: (RCP.length + 1) * 10 };
+  const P = window.__PRODS;
+  $("#paneIn").innerHTML = `<div class="row"><h2>${id ? "Recipe badlo" : "Nayi recipe"}</h2><button class="btn s" onclick="$('#pane').classList.remove('open')">✕ Band karo</button></div>
+    <div class="frm one"><label>Naam (English)<input id="rTe" value="${esc(r.title_en)}"></label><label>Naam (Hindi)<input id="rTh" value="${esc(r.title_hi || "")}"></label>
+    <label>Ek line (English)<input id="rDe" value="${esc(r.desc_en || "")}"></label><label>Ek line (Hindi)<input id="rDh" value="${esc(r.desc_hi || "")}"></label>
+    <label>Samay (minute)<input id="rTm" type="number" value="${r.time_min}"></label>
+    <label>Photo kis sabzi ki<select id="rImg">${P.map(x => `<option value="${x.id}" ${x.id === r.img ? "selected" : ""}>${esc(x.name_en)}</option>`).join("")}</select></label></div>
+    <p class="sub" style="margin:10px 0 4px"><b>Tag</b></p><div>${Object.entries(RTAGS).map(([k, l]) => `<label class="tagck"><input type="checkbox" class="rTag" value="${k}" ${r.tags.includes(k) ? "checked" : ""}> ${l}</label>`).join("")}</div>
+    <p class="sub" style="margin:12px 0 4px"><b>Hamari sabzi (4 logon ke liye)</b></p><div id="rItems">${r.items.map(rItemRow).join("")}</div>
+    <button class="btn s" onclick="$('#rItems').insertAdjacentHTML('beforeend',rItemRow({}))">➕ Sabzi jodo</button>
+    <div class="frm one" style="margin-top:10px"><label>Ghar se kya chahiye (English)<input id="rPe" value="${esc(r.pantry_en || "")}"></label><label>Ghar se kya chahiye (Hindi)<input id="rPh" value="${esc(r.pantry_hi || "")}"></label>
+    <label>Banane ka tareeka (English), har step nayi line mein<textarea id="rSe" rows="5">${esc((r.steps_en || []).join("\n"))}</textarea></label>
+    <label>Banane ka tareeka (Hindi), har step nayi line mein<textarea id="rSh" rows="5">${esc((r.steps_hi || []).join("\n"))}</textarea></label>
+    <label>Kram (chhota = pehle)<input id="rSort" type="number" value="${r.sort}"></label>
+    <button class="btn p" onclick="saveRecipe(${id || "null"})">Save</button></div><p class="err" id="rMsg"></p>
+    <p class="sub">Sirf apni likhi recipe daalo, kisi kitaab ya YouTube se copy nahi. "Healthy" tag ka matlab halka khana hai, koi bimari theek karne ka daava mat likhna.</p>`;
+  $("#pane").classList.add("open");
+}
+async function saveRecipe(id) {
+  const items = $$("#rItems .ritem").map(d => ({ id: d.querySelector(".riP").value, opt: d.querySelector(".riO").value, qty: Math.max(1, +d.querySelector(".riQ").value || 1) }));
+  const lines = s => s.split("\n").map(x => x.trim()).filter(Boolean);
+  const v = { title_en: $("#rTe").value.trim(), title_hi: $("#rTh").value.trim() || null, desc_en: $("#rDe").value.trim() || null, desc_hi: $("#rDh").value.trim() || null, time_min: +$("#rTm").value || 30, tags: $$(".rTag").filter(x => x.checked).map(x => x.value), items, pantry_en: $("#rPe").value.trim() || null, pantry_hi: $("#rPh").value.trim() || null, steps_en: lines($("#rSe").value), steps_hi: lines($("#rSh").value), img: $("#rImg").value, sort: +$("#rSort").value || 0 };
+  if (!v.title_en || !items.length || !v.steps_en.length) return $("#rMsg").textContent = "Naam, kam se kam ek sabzi aur tareeka zaroori hai";
+  const { error } = id ? await sb.from("recipes").update(v).eq("id", id) : await sb.from("recipes").insert(v);
+  if (error) return $("#rMsg").textContent = error.message;
+  $("#pane").classList.remove("open"); toast("Recipe save ho gayi"); recipes();
+}
 
 sb.auth.onAuthStateChange((e) => { if (e === "SIGNED_IN") setTimeout(start, 0); });
 start();

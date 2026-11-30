@@ -1,0 +1,6 @@
+-- Applied 2026-11-30 via MCP (migrations customer_trust_referral_tokri_recipes + export_includes_growth_tables):
+-- wallet kinds referral/guarantee; profiles.ref_code/referred_by/referred_at/prefs; my_referral, apply_referral (₹50 prize credit, min ₹199, 30 days);
+-- trigger referral_commission (5% of delivered subtotal for 90 days, reversed on cancel); save_prefs;
+-- complaints.photos/items/refund/cause/resolution/resolved_at; submit_complaint2; admin_settle_complaint; storage bucket complaint-photos (private, own folder);
+-- order_ratings + rate_order; customer_notes + admin_crm + admin_save_note; baskets + save_basket + basket_action + run_baskets (pg_cron 'run-baskets' 15:35 UTC);
+-- recipes table (10 seeded); export_my_data includes ratings, baskets, referral count.

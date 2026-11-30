@@ -15,6 +15,9 @@ Deno.serve(async (req) => {
     const { data: res, error } = await admin.rpc("anonymize_and_check_user", { p_uid: user.id });
     if (error) throw error;
     if (res !== "OK") return json({ error: res }, 409);
+    // remove complaint photos stored under this user's folder
+    const { data: files } = await admin.storage.from("complaint-photos").list(user.id, { limit: 1000 });
+    if (files && files.length) await admin.storage.from("complaint-photos").remove(files.map((f) => `${user.id}/${f.name}`));
     const { error: e2 } = await admin.auth.admin.deleteUser(user.id);
     if (e2) throw e2;
     return json({ deleted: true });

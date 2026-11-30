@@ -342,7 +342,8 @@ function renderDrawer() {
   if (S.view === "cart") {
     $("#cartTitle").textContent = t("cart");
     const dd0 = deliveryDay();
-    const when = `<div class="slot-day cart-when">🌅 <b>${esc(t("slotDay", { d: dd0.label }))}, 7 AM–12 PM</b><small>${t("noteCart")}${dd0.add === 2 ? " " + t("slotLate") : ""}</small></div>`;
+    const gx = guarHTML() + `<button class="linkbtn tk-link" type="button" data-g-tokri-cart>🧺 ${L("Want this every week? Make it a tokri", "हर हफ़्ते यही चाहिए? टोकरी बनाओ")}</button>`;
+    const when = gx + `<div class="slot-day cart-when">🌅 <b>${esc(t("slotDay", { d: dd0.label }))}, 7 AM–12 PM</b><small>${t("noteCart")}${dd0.add === 2 ? " " + t("slotLate") : ""}</small></div>`;
     body.innerHTML = hint + when + `<div class="box">` + Object.entries(S.cart).map(([key, q]) => {
       const { p, o } = lineInfo(key);
       return `<div class="line"><img src="${imgSrc(p)}" alt=""><div><b>${esc(pname(p))}</b><small>${esc(oname(o))}</small><div class="lp num">${fmt(o.price * q)}${o.mrp > o.price ? `<s>${fmt(o.mrp * q)}</s>` : ""}</div></div>
@@ -640,7 +641,7 @@ function renderLogin() {
     return;
   }
   if (S.loginStep === "start") {
-    b.innerHTML = `<h3 id="loginTitle">${t("loginTitle")}</h3><p class="sub">${t("loginSub")}</p>
+    b.innerHTML = `<h3 id="loginTitle">${t("loginTitle")}</h3><p class="sub">${t("loginSub")}</p>${store.get("af_ref", null) ? `<p class="refnote">🎁 ${L("Friend's code applied: you get ₹50 after login", "दोस्त का कोड लगा है: लॉगिन के बाद ₹50 मिलेंगे")}</p>` : ""}
       ${agreeBox("lAgree")}
       <button class="gbtn" type="button" id="gLogin"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>${t("google")}</button>
       <div class="or">${t("orEmail")}</div>
@@ -725,6 +726,8 @@ async function onSignedIn(session) {
   const first = !S.session;
   S.session = session;
   await loadProfile();
+  if (S.profile && S.profile.prefs && S.profile.prefs.family) { S.prefs = Object.assign(S.prefs, S.profile.prefs); store.set("af_prefs", S.prefs); renderCook(); }
+  tryApplyRef(); loadLastOrder();
   await needConsent();
   await loadFreeLeft();
   loadRewards();
@@ -740,7 +743,7 @@ async function onSignedIn(session) {
 }
 async function logout() {
   try { await sb.auth.signOut({ scope: "local" }); } catch {}
-  S.session = null; S.profile = null; S.accData = null; S.rw = null; renderScratchStrip(); $("#accDot").hidden = true; if ($("#fest")) winterGreet($("#fest"), S.lang, "");
+  S.session = null; S.profile = null; S.accData = null; S.rw = null; S.lastOrd = null; S.ref = null; renderReorder(); renderScratchStrip(); $("#accDot").hidden = true; if ($("#fest")) winterGreet($("#fest"), S.lang, "");
   closeLayer($("#accDrawer")); toast(t("loggedOut"));
 }
 
@@ -762,7 +765,12 @@ async function loadAccount(force) {
       withRetry(() => sb.from("wallet_txns").select("amount,kind,note,created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(30), 2),
       withRetry(() => sb.from("membership_requests").select("plan,amount,credit,status,created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(10), 2)
     ]);
-    S.accData = { orders: o.data || [], txns: w.data || [], reqs: m.data || [] };
+    const [rt, cp, bk] = await Promise.all([
+      sb.from("order_ratings").select("order_id,stars").eq("user_id", uid),
+      sb.from("complaints").select("id,order_id,status,refund,resolution,created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(30),
+      sb.from("baskets").select("*").eq("user_id", uid).order("created_at")
+    ]);
+    S.accData = { orders: o.data || [], txns: w.data || [], reqs: m.data || [], ratings: Object.fromEntries((rt.data || []).map(r => [r.order_id, r.stars])), complaints: cp.data || [], baskets: bk.data || [] };
   } catch (e) { console.warn(e); S.accErr = true; }
   S.accLoading = false; renderAccount();
 }
@@ -778,6 +786,8 @@ function renderAccount() {
   const link = (ic, label, href) => `<a class="ac-row" href="${href}">${ICO(ic)}<span>${label}</span><svg class="i ch"><use href="#chev"/></svg></a>`;
   const wait = () => S.accLoading && !S.accData ? `<p class="msg">${t("loadingAcc")}</p>` : S.accErr && !S.accData ? `<div class="empty"><p>${t("loadErr")}</p><button class="btn btn-o" type="button" id="accRetry" style="margin-top:12px">${t("retry")}</button></div>` : "";
   let body = "";
+  const GV = { refer: [L("Invite friends", "दोस्त को बुलाओ"), referView], tokri: [L("My tokri", "मेरी टोकरी"), tokriView], claim: [L("Get money back", "पैसा वापस लें"), claimView] };
+  if (GV[S.accTab] && !S.memPlan) { b.innerHTML = back(GV[S.accTab][0]) + (S.accTab === "refer" ? referView() : wait() || GV[S.accTab][1]()); return; }
   if (S.memPlan) body = back(t("wlAdd")) + memberHTML();
   else if (S.accTab === "orders") {
     const os = S.accData?.orders || [];
@@ -818,8 +828,8 @@ function renderAccount() {
         <button type="button" data-tab="orders">${ICO("orders")}<span>${t("acOrders")}</span></button>
         <button type="button" data-tab="wallet">${ICO("wallet")}<span>${t("acWalletS")}</span><em class="num">${fmt(bal)}</em></button>
         <button type="button" data-tab="help">${ICO("help")}<span>${t("acHelp")}</span></button>
-      </div>
-      <div class="ac-grp"><h6>${t("acInfo")}</h6>${row("home", t("acAddr"), "data-open-addr")}${row("profile", t("acProfile"), 'data-tab="profile"')}${row("orders", t("acOrders"), 'data-tab="orders"')}${row("receipt", t("exRow"), "data-export")}</div>
+      </div>${growHomeHTML()}
+      <div class="ac-grp"><h6>${t("acInfo")}</h6>${row("cart", L("My weekly tokri", "मेरी हफ़्ते की टोकरी"), 'data-g-tab="tokri"')}${row("home", t("acAddr"), "data-open-addr")}${row("profile", t("acProfile"), 'data-tab="profile"')}${row("orders", t("acOrders"), 'data-tab="orders"')}${row("receipt", t("exRow"), "data-export")}</div>
       <div class="ac-grp"><h6>${t("acPay")}</h6>${row("wallet", t("acWallet"), 'data-tab="wallet"')}${row("gift", t("acRewards"), 'data-tab="wallet"')}</div>
       <div class="ac-grp"><h6>${t("acOther")}</h6>
         <div class="ac-row">${ICO("lang")}<span>${t("acLang")}</span><div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="${S.lang === "en"}">EN</button><button type="button" data-lang="hi" aria-pressed="${S.lang === "hi"}">हिं</button></div></div>
@@ -850,7 +860,10 @@ function orderCard(o) {
     : `<p style="margin-top:8px"><button class="linkbtn" type="button" data-rep="${o.id}" style="font-size:14px">${t("report")}</button></p>`;
   const rev = C.googleReviewUrl && o.id === S.revFor ? `<div class="rev">⭐ ${t("revAsk")} <a href="${esc(C.googleReviewUrl)}" target="_blank" rel="noopener">${t("revBtn")}</a></div>` : "";
   return `<div class="ord"><div class="t"><b>#${o.id} · <span class="num">${fmt(o.total)}</span></b><span class="chip ${chipCls(o.status)}">${t("st_" + o.status)}${o.status === "delivered" ? " ✓" : ""}</span></div>
-    <p>${esc((o.items || []).map(i => `${i.name}${i.opt ? " (" + i.opt + ")" : ""} × ${i.qty}`).join(", "))}</p><p>${esc(when)}</p>${track}${msg}${rev}${rep}</div>`;
+    <p>${esc((o.items || []).map(i => `${i.name}${i.opt ? " (" + i.opt + ")" : ""} × ${i.qty}`).join(", "))}</p><p>${esc(when)}</p>${track}${msg}${orderExtras(o)}${rev}<p style="margin-top:8px">${orderAgainBtn(o)}</p>${rep}</div>`;
+}
+function orderAgainBtn(o) {
+  return o.status === "delivered" || o.status === "cancelled" ? `<button class="linkbtn" type="button" data-g-reorder-o="${o.id}" style="font-size:14px">🔁 ${L("Order again", "दोबारा ऑर्डर")}</button>` : "";
 }
 async function sendHelp() {
   const v = ($("#hpMsg")?.value || "").trim(), oid = Number($("#hpOrder")?.value || 0) || null;
@@ -1174,7 +1187,7 @@ function renderHomeTop() {
   const ids = (b.pics && b.pics.length ? b.pics : ["gj", "mr", "gb"]);
   const ps = ids.map(id => S.products.find(p => p.id === id)).filter(Boolean).slice(0, 3);
   $("#festPics").innerHTML = ps.map(p => `<img src="${imgSrc(p)}" alt="" width="200" height="200">`).join("");
-  renderChips(); renderOffers(); renderScratchStrip();
+  renderChips(); renderOffers(); renderScratchStrip(); renderReorder(); renderCook();
 }
 function renderChips() {
   const el = $("#chipRow"); if (!el) return;
@@ -1554,6 +1567,334 @@ async function deleteAccount() {
 }
 
 /* ---------------- events ---------------- */
+/* ================= growth & trust: reorder, guarantee, rating, photo claims, referral, tokri, "Aaj kya banaye?" ================= */
+const L = (en, hi) => S.lang === "hi" ? hi : en;
+const GDAYS = [[1, "Mon", "सोम"], [2, "Tue", "मंगल"], [3, "Wed", "बुध"], [4, "Thu", "गुरु"], [5, "Fri", "शुक्र"], [6, "Sat", "शनि"], [7, "Sun", "रवि"]];
+const BK_SLOTS = ["7 AM–12 PM", "7–8 AM", "8–9 AM", "9–10 AM", "10–11 AM", "11 AM–12 PM"];
+function keyForItem(it) {
+  const p = S.products.find(x => x.id === it.id); if (!p) return null;
+  const o = p.options.find(o => o.k === it.opt || o.en === it.opt); return o ? p.id + "|" + o.k : null;
+}
+function addItemsToCart(items, mult = 1) {
+  let n = 0;
+  for (const it of items || []) { const k = keyForItem(it); if (!k) continue; const q = Math.max(1, Math.round((it.qty || 1) * mult)); S.cart[k] = Math.min(50, (S.cart[k] || 0) + q); n++; }
+  saveCart(); renderGrid(); renderCartUI(); renderOffers();
+  return n;
+}
+const guarHTML = () => `<div class="guar"><img src="assets/ic/shield.png" alt="" width="38" height="38"><span><b>${L("Fresh or your money back", "ताज़ा नहीं तो पैसा वापस")}</b><small>${L("Anything not fresh? Send a photo, money comes back to your wallet.", "कुछ ख़राब निकले तो फ़ोटो भेजें, पैसा वॉलेट में वापस।")}</small></span></div>`;
+
+/* ---- "Frequently bought" (Blinkit style): only for customers who have ordered before ---- */
+async function loadLastOrder() {
+  if (!S.session) { S.lastOrd = null; S.bought = []; return renderReorder(); }
+  try {
+    const { data } = await sb.from("orders").select("id,items,total,status,created_at").eq("user_id", S.session.user.id).neq("status", "cancelled").order("created_at", { ascending: false }).limit(40);
+    const os = data || [];
+    S.lastOrd = os[0] || null;
+    const m = {};
+    os.forEach((o, n) => (o.items || []).forEach(it => { const x = m[it.id] = m[it.id] || { id: it.id, count: 0, last: n }; x.count += it.qty || 1; x.last = Math.min(x.last, n); }));
+    S.bought = Object.values(m).sort((a, b) => b.count - a.count || a.last - b.last);
+  } catch { S.lastOrd = null; S.bought = []; }
+  renderReorder();
+}
+function boughtProducts() { return (S.bought || []).map(b => S.products.find(p => p.id === b.id)).filter(p => p && p.options && p.options.length); }
+function boughtGroups() {
+  const g = {};
+  for (const p of boughtProducts()) { const c = (window.CATS || []).find(x => x.id === p.category); const k = c ? c.id : "other"; (g[k] = g[k] || { cat: c, items: [] }).items.push(p); }
+  return Object.entries(g).map(([k, v]) => ({ k, name: v.cat ? v.cat[S.lang] || v.cat.en : L("More", "और"), items: v.items })).sort((a, b) => b.items.length - a.items.length);
+}
+const fbCard = g => `<button class="fb-card" type="button" data-g-fb="${g.k}"><span class="fb-pics">${g.items.slice(0, 3).map(p => `<span><img src="${imgSrc(p)}" alt="" loading="lazy" width="120" height="120"></span>`).join("")}${g.items.length > 3 ? `<em>+${g.items.length - 3} ${L("more", "और")}</em>` : ""}</span><b>${esc(g.name)}</b></button>`;
+function renderReorder() {
+  const el = $("#reBox"); if (!el) return;
+  const gs = S.session ? boughtGroups() : [];
+  if (!gs.length) { el.hidden = true; el.innerHTML = ""; return; }
+  const all = boughtProducts();
+  el.hidden = false;
+  el.innerHTML = `<div class="fb"><h2>${L("Your regular sabzi", "आपकी रोज़ की सब्ज़ी")}</h2>
+    <div class="fb-grid">${gs.slice(0, 3).map(fbCard).join("")}</div>
+    <button class="fb-all" type="button" data-g-fb="all"><span class="fb-mini">${all.slice(0, 3).map(p => `<img src="${imgSrc(p)}" alt="" width="40" height="40">`).join("")}</span>${L("See all you've bought", "पहले ख़रीदी सारी सब्ज़ी देखें")} <svg class="i"><use href="#arrow"/></svg></button></div>`;
+}
+function openBought(cat) {
+  S.fbCat = cat || "all"; renderBought(); openLayer($("#fbPage")); $("#fbBody").scrollTop = 0; track("view_bought", S.fbCat);
+}
+function renderBought() {
+  const gs = boughtGroups(), all = boughtProducts();
+  const list = S.fbCat === "all" ? all : (gs.find(g => g.k === S.fbCat) || { items: [] }).items;
+  $("#fbBody").innerHTML = `<div class="fb-head"><h3>${L("Frequently", "बार-बार")}<small>${L("BOUGHT", "ख़रीदी")}</small></h3><img src="assets/hero-pile.png?v=1" alt="" width="180" height="123"></div>
+    <h4 class="fb-h">${L("Your most ordered", "आपकी सबसे ज़्यादा मँगाई")}</h4>
+    <div class="fb-grid two">${gs.map(g => fbCard(g).replace('class="fb-card"', `class="fb-card${S.fbCat === g.k ? " on" : ""}"`)).join("")}</div>
+    <h4 class="fb-h">${S.fbCat === "all" ? L("Previously bought", "पहले ख़रीदी") : esc((gs.find(g => g.k === S.fbCat) || {}).name || "")}${S.fbCat !== "all" ? ` <button class="linkbtn" type="button" data-g-fb="all">${L("Show all", "सब दिखाएँ")}</button>` : ""}</h4>
+    <div class="pgrid fb-items">${list.map(cardHTML).join("")}</div>
+    <button class="btn btn-o btn-block" type="button" data-close data-goto-shop style="margin:16px 0 8px">${L("See all products", "सारी सब्ज़ियाँ देखें")}</button>`;
+}
+
+/* ---- ratings & photo claims (inside "Your orders") ---- */
+function orderExtras(o) {
+  const st = o.status_times || {}, del = st.delivered ? new Date(st.delivered) : null;
+  if (o.status !== "delivered") return "";
+  const recent = del && Date.now() - del.getTime() < 3 * 864e5, claimOk = del && Date.now() - del.getTime() < 864e5;
+  const rated = (S.accData?.ratings || {})[o.id];
+  const cs = (S.accData?.complaints || []).filter(c => c.order_id === o.id);
+  let h = "";
+  if (rated) h += `<div class="rate done">${L("Your rating", "आपकी रेटिंग")}: <span>${["", "😞", "😐", "😊"][rated]}</span></div>`;
+  else if (recent) h += `<div class="rate"><span>${L("How was the sabzi?", "सब्ज़ी कैसी थी?")}</span><button type="button" data-g-rate="${o.id}|3" aria-label="Good">😊</button><button type="button" data-g-rate="${o.id}|2" aria-label="Okay">😐</button><button type="button" data-g-rate="${o.id}|1" aria-label="Bad">😞</button></div>`;
+  for (const c of cs) h += `<div class="claim-st ${c.status}">${c.status === "resolved" ? (c.refund ? L(`✓ ₹${c.refund} returned to your wallet`, `✓ ₹${c.refund} वॉलेट में वापस`) : L("✓ Complaint resolved", "✓ शिकायत सुलझ गई")) + (c.resolution ? ` · ${esc(c.resolution)}` : "") : L("⏳ Complaint received, we'll reply today", "⏳ शिकायत मिल गई, आज ही जवाब देंगे")}</div>`;
+  if (claimOk && !cs.some(c => c.status === "open")) h += `<button class="btn btn-o btn-block claim-btn" type="button" data-g-claim="${o.id}">🛡️ ${L("Something not fresh? Get money back", "कुछ ख़राब निकला? पैसा वापस लें")}</button>`;
+  return h;
+}
+function claimView() {
+  const o = (S.accData?.orders || []).find(x => x.id === S.claimOrd);
+  if (!o) return `<p class="msg">${L("Order not found.", "ऑर्डर नहीं मिला।")}</p>`;
+  return `<div class="box claim">${guarHTML()}
+    <h5>${L("Which item was not right?", "कौन सी चीज़ ठीक नहीं थी?")}</h5>
+    <div class="cl-items">${(o.items || []).map((i, n) => `<label class="cl-it"><input type="checkbox" value="${n}" class="clItem"><span>${esc(i.name)} <small>${esc(i.opt || "")} × ${i.qty}</small></span></label>`).join("")}</div>
+    <h5>${L("Add a photo (up to 3)", "फ़ोटो लगाएँ (3 तक)")}</h5>
+    <label class="cl-photo"><input type="file" id="clPhotos" accept="image/*" multiple hidden><span>📷 ${L("Take or choose photo", "फ़ोटो खींचें या चुनें")}</span></label>
+    <div class="cl-prev" id="clPrev"></div>
+    <div class="f" id="fClaim"><label for="clMsg">${L("What was wrong? (optional)", "क्या दिक्कत थी? (वैकल्पिक)")}</label><textarea id="clMsg" rows="3" maxlength="1000" placeholder="${L("e.g. 3 tomatoes were soft", "जैसे 3 टमाटर गले हुए थे")}"></textarea><span class="err"></span></div>
+    <button class="btn btn-p btn-block" type="button" data-g-claim-send>${L("Send complaint", "शिकायत भेजें")}</button>
+    <p class="tp-sub" style="margin-top:8px">${L("We check every photo and reply the same day. Refunds go to your Annadata wallet.", "हम हर फ़ोटो देखते हैं और उसी दिन जवाब देते हैं। पैसा आपके अन्नदाता वॉलेट में आता है।")}</p></div>`;
+}
+async function shrinkImg(file) {
+  try {
+    const img = await createImageBitmap(file), s = Math.min(1, 1280 / Math.max(img.width, img.height));
+    const c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise(r => c.toBlob(r, "image/jpeg", 0.72));
+  } catch { return file.size < 3e6 ? file : null; }
+}
+async function sendClaim() {
+  const o = (S.accData?.orders || []).find(x => x.id === S.claimOrd); if (!o) return;
+  const picked = $$(".clItem").filter(i => i.checked).map(i => o.items[+i.value]);
+  const msg = ($("#clMsg")?.value || "").trim();
+  if (!picked.length && msg.length < 3) return setErr("fClaim", L("Pick the item or write what was wrong", "चीज़ चुनें या लिखें क्या दिक्कत थी"));
+  const btn = $("[data-g-claim-send]"); btn.disabled = true; btn.textContent = L("Sending…", "भेज रहे हैं…");
+  const paths = [];
+  try {
+    for (const [i, f] of (S.claimFiles || []).slice(0, 3).entries()) {
+      const blob = await shrinkImg(f); if (!blob) continue;
+      const path = `${S.session.user.id}/${o.id}-${Date.now()}-${i}.jpg`;
+      const { error } = await sb.storage.from("complaint-photos").upload(path, blob, { contentType: "image/jpeg", upsert: false });
+      if (error) throw error; paths.push(path);
+    }
+    const { error } = await sb.rpc("submit_complaint2", { p_order: o.id, p_message: msg, p_items: picked, p_photos: paths });
+    if (error) throw error;
+    S.claimFiles = []; toast(L("Complaint received. We'll reply today.", "शिकायत मिल गई। आज ही जवाब देंगे।"));
+    S.accTab = "orders"; S.accData = null; loadAccount(true);
+  } catch (e) { setErr("fClaim", errText(e)); btn.disabled = false; btn.textContent = L("Send complaint", "शिकायत भेजें"); }
+}
+async function rateOrder(id, stars) {
+  const { error } = await sb.rpc("rate_order", { p_order: id, p_stars: stars, p_note: null });
+  if (error) return toast(errText(error));
+  S.accData.ratings = { ...(S.accData.ratings || {}), [id]: stars };
+  if (stars === 1) { S.claimOrd = id; S.claimFiles = []; S.accTab = "claim"; toast(L("Sorry! Tell us what was wrong.", "माफ़ कीजिए! बताइए क्या दिक्कत थी।")); }
+  else toast(L("Thank you!", "धन्यवाद!"));
+  renderAccount();
+}
+
+/* ---- referral ---- */
+(function captureRef() {
+  const u = new URL(location.href), r = (u.searchParams.get("ref") || "").toUpperCase();
+  if (/^[A-Z0-9]{6}$/.test(r)) { store.set("af_ref", r); u.searchParams.delete("ref"); history.replaceState(null, "", u.pathname + u.search + u.hash); }
+})();
+async function tryApplyRef() {
+  const code = store.get("af_ref", null); if (!code || !S.session) return;
+  const { error } = await sb.rpc("apply_referral", { p_code: code });
+  if (!error) { store.del("af_ref"); toast(L("🎁 ₹50 gift added! Use it on your first order of ₹199+", "🎁 ₹50 का तोहफ़ा मिला! ₹199+ के पहले ऑर्डर पर लगेगा")); refreshRewardsQuiet && refreshRewardsQuiet(); return; }
+  if (/BAD_CODE|OWN_CODE|ALREADY|NOT_NEW|REF_LIMIT/.test(error.message || "")) store.del("af_ref");
+}
+async function loadRef() {
+  const { data, error } = await sb.rpc("my_referral");
+  S.ref = error ? { err: errText(error) } : data; if (S.accTab === "refer") renderAccount();
+}
+const refLink = () => S.ref?.code ? `${location.origin}${location.pathname}?ref=${S.ref.code}` : "";
+function referView() {
+  const r = S.ref; if (!r) { loadRef(); return `<p class="msg">${t("loadingAcc")}</p>`; }
+  if (r.err) return `<p class="msg err">${esc(r.err)}</p>`;
+  return `<div class="ref-hero"><img src="assets/ic/gift.png" alt="" width="84" height="84"><h4>${L("Invite friends, both of you save", "दोस्त को बुलाओ, दोनों का फ़ायदा")}</h4>
+    <p>${L("Your friend gets ₹50. You get 5% of every order they get delivered, for 3 months.", "दोस्त को ₹50 मिलेंगे। आपको दोस्त के हर डिलीवर ऑर्डर का 5%, 3 महीने तक।")}</p>
+    <div class="ref-code"><small>${L("Your code", "आपका कोड")}</small><b>${esc(r.code || "")}</b><button class="btn btn-w" type="button" data-g-copy>${L("Copy link", "लिंक कॉपी")}</button></div>
+    <button class="btn btn-g btn-block" type="button" data-g-share-ref>📤 ${L("Share with friends", "दोस्तों को भेजें")}</button></div>
+    <div class="ref-stats"><div><b>${r.friends}</b><small>${L("Friends joined", "दोस्त जुड़े")}</small></div><div><b>${r.ordered}</b><small>${L("Ordered", "ऑर्डर किया")}</small></div><div><b>${fmt(r.earned)}</b><small>${L("You earned", "आपकी कमाई")}</small></div></div>
+    <div class="box"><h5>${L("How it works", "कैसे काम करता है")}</h5><ol class="ref-steps">
+      <li>${L("Send your link to a friend.", "अपना लिंक दोस्त को भेजें।")}</li>
+      <li>${L("Friend logs in with your link: ₹50 in their wallet (on first order of ₹199+, within 30 days).", "दोस्त आपके लिंक से लॉगिन करे: उसे ₹50 (₹199+ के पहले ऑर्डर पर, 30 दिन में)।")}</li>
+      <li>${L("Every order of theirs that gets delivered: 5% of the sabzi amount in your wallet, for 3 months.", "दोस्त का हर डिलीवर ऑर्डर: सब्ज़ी की रकम का 5% आपके वॉलेट में, 3 महीने तक।")}</li></ol>
+      <p class="tp-sub">${L("Wallet money is only for shopping on Annadata, it cannot be withdrawn. If an order is cancelled, its 5% is taken back. One gift per new customer.", "वॉलेट का पैसा सिर्फ़ अन्नदाता पर ख़रीदारी के लिए है, निकाला नहीं जा सकता। ऑर्डर कैंसल हुआ तो उसका 5% वापस। हर नए ग्राहक को एक ही बार।")}</p></div>
+    ${r.can_apply ? `<div class="box"><h5>${L("Have a friend's code?", "दोस्त का कोड है?")}</h5><div class="f" id="fRef"><input id="refIn" maxlength="6" autocapitalize="characters" placeholder="ABC123"><span class="err"></span></div><button class="btn btn-p btn-block" type="button" data-g-ref-apply>${L("Apply code", "कोड लगाएँ")}</button></div>` : ""}`;
+}
+async function applyRefManual() {
+  const v = ($("#refIn")?.value || "").trim().toUpperCase();
+  if (!/^[A-Z0-9]{6}$/.test(v)) return setErr("fRef", L("Enter the 6-letter code", "6 अक्षर का कोड डालें"));
+  const { error } = await sb.rpc("apply_referral", { p_code: v });
+  if (error) return setErr("fRef", /BAD_CODE/.test(error.message) ? L("Code not found", "कोड नहीं मिला") : /OWN_CODE/.test(error.message) ? L("You can't use your own code", "अपना कोड नहीं लगा सकते") : /NOT_NEW/.test(error.message) ? L("Codes work only for new customers", "कोड सिर्फ़ नए ग्राहकों के लिए है") : errText(error));
+  toast(L("🎁 ₹50 gift added!", "🎁 ₹50 का तोहफ़ा मिला!")); S.ref = null; refreshRewardsQuiet && refreshRewardsQuiet(); renderAccount();
+}
+function shareRef() {
+  const msg = L(`I get fresh morning sabzi from Annadata Fresh Mart, Sikar. Join with my link and get ₹50 on your first order: `, `मैं अन्नदाता फ्रेश मार्ट, सीकर से सुबह की ताज़ी सब्ज़ी मँगाता हूँ। मेरे लिंक से जुड़ो, पहले ऑर्डर पर ₹50 मिलेंगे: `);
+  if (navigator.share) navigator.share({ title: "Annadata Fresh Mart", text: msg, url: refLink() }).catch(() => {});
+  else navigator.clipboard?.writeText(msg + refLink()).then(() => toast(L("Copied", "कॉपी हो गया")));
+}
+
+/* ---- Tokri (weekly repeat basket) ---- */
+const bkErr = e => /LOW_BALANCE/.test(e) ? L("wallet balance was low", "वॉलेट में पैसा कम था") : /ITEM_UNAVAILABLE|NO_ITEMS/.test(e) ? L("items were not available", "सब्ज़ी उपलब्ध नहीं थी") : /OUT_OF_AREA/.test(e) ? L("address is outside our area", "पता हमारे इलाके से बाहर है") : e;
+function nextBasketDate(b) {
+  const now = new Date(), start = new Date(now); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() + (now.getHours() < 21 ? 1 : 2));
+  for (let i = 0; i < 9; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    const iso = d.getDay() || 7, ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    if ((b.days || []).includes(iso) && b.skip_date !== ymd) return d;
+  }
+  return null;
+}
+const itemName = it => { const p = S.products.find(x => x.id === it.id); const o = p && p.options.find(o => o.k === it.opt); return p ? `${p["name_" + S.lang] || p.name_en}${o ? " " + o.en : ""} × ${it.qty}` : it.id; };
+const draftPrice = items => (items || []).reduce((a, it) => { const p = S.products.find(x => x.id === it.id), o = p && p.options.find(o => o.k === it.opt); return a + (o ? o.price * it.qty : 0); }, 0);
+function cartAsItems() { return Object.entries(S.cart).map(([k, q]) => { const [id, opt] = k.split("|"); return { id, opt, qty: q }; }); }
+function tokriView() {
+  const bs = S.accData?.baskets || [];
+  const dayChips = sel => GDAYS.map(([n, en, hi]) => `<button type="button" class="dchip" data-g-day="${n}" aria-pressed="${sel.includes(n)}">${L(en, hi)}</button>`).join("");
+  let h = `<div class="tk-hero"><img src="assets/ic/cart.png" alt="" width="64" height="64"><div><b>${L("Your weekly tokri", "आपकी हफ़्ते की टोकरी")}</b><small>${L("Set it once. We place the order on your chosen days, you can change it till 9 PM the night before.", "एक बार सेट करें। चुने हुए दिन ऑर्डर अपने आप बनेगा, एक रात पहले 9 बजे तक बदल सकते हैं।")}</small></div></div>`;
+  for (const b of bs) {
+    const nd = nextBasketDate(b), ndl = nd ? nd.toLocaleDateString(S.lang === "hi" ? "hi-IN" : "en-IN", { weekday: "short", day: "numeric", month: "short" }) : "—";
+    h += `<div class="box tk-card${b.active ? "" : " off"}"><div class="row"><b>🧺 ${esc(b.title || "Meri tokri")}</b><span class="num">${fmt(draftPrice(b.items))}</span></div>
+      <p class="tk-items">${esc(b.items.map(itemName).join(", "))}</p>
+      <p class="tk-meta">${b.days.map(d => L(GDAYS[d - 1][1], GDAYS[d - 1][2])).join(", ")} · ${esc(b.slot)} · ${b.pay === "wallet" ? L("Wallet", "वॉलेट") : L("Cash/UPI on delivery", "डिलीवरी पर कैश/UPI")}</p>
+      <p class="tk-next">${b.active ? `${L("Next delivery", "अगली डिलीवरी")}: <b>${ndl}</b>${b.skip_date ? ` · <small>${L("one day skipped", "एक दिन छोड़ा")}</small>` : ""}` : L("Paused", "रुकी हुई")}${b.last_error ? `<br><small class="err">${L("Last time the order could not be placed", "पिछली बार ऑर्डर नहीं बन पाया")}: ${esc(bkErr(b.last_error))}</small>` : ""}</p>
+      <div class="tk-acts">${b.active ? `<button class="btn btn-w" type="button" data-g-bk="${b.id}|${b.skip_date ? "unskip" : "skip"}">${b.skip_date ? L("Undo skip", "छोड़ना रद्द") : L("Skip next", "अगली छोड़ें")}</button><button class="btn btn-w" type="button" data-g-bk="${b.id}|pause">${L("Pause", "रोकें")}</button>` : `<button class="btn btn-w" type="button" data-g-bk="${b.id}|resume">${L("Resume", "फिर शुरू")}</button>`}<button class="btn btn-w" type="button" data-g-bk="${b.id}|delete">${L("Delete", "हटाएँ")}</button></div></div>`;
+  }
+  const d = S.tokriDraft;
+  if (d) {
+    h += `<div class="box tk-new"><h5>${L("New tokri", "नई टोकरी")}</h5>
+      <p class="tk-items">${esc(d.items.map(itemName).join(", "))}</p><p class="tk-meta">${L("About", "लगभग")} <b>${fmt(draftPrice(d.items))}</b> ${L("per delivery (today's rates)", "हर डिलीवरी (आज के रेट)")}</p>
+      <div class="f"><label for="tkTitle">${L("Name", "नाम")}</label><input id="tkTitle" maxlength="40" value="${esc(d.title || L("Weekly sabzi", "हफ़्ते की सब्ज़ी"))}"></div>
+      <label class="lbl">${L("Delivery days", "डिलीवरी के दिन")}</label><div class="dchips">${dayChips(d.days)}</div>
+      <div class="f"><label for="tkSlot">${L("Time", "समय")}</label><select id="tkSlot">${BK_SLOTS.map(s => `<option ${s === d.slot ? "selected" : ""}>${s}</option>`).join("")}</select></div>
+      <div class="f"><label for="tkPay">${L("Payment", "भुगतान")}</label><select id="tkPay"><option value="cod">${L("Cash/UPI on delivery (wallet used first)", "डिलीवरी पर कैश/UPI (पहले वॉलेट से)")}</option><option value="wallet" ${d.pay === "wallet" ? "selected" : ""}>${L("Wallet only", "सिर्फ़ वॉलेट")}</option></select></div>
+      <p class="tp-sub">${L("Delivered to your saved profile address. Prices are the rates on the day the order is placed.", "आपकी प्रोफ़ाइल के पते पर डिलीवरी। रेट वही लगेगा जो ऑर्डर बनने वाले दिन होगा।")}</p>
+      <p class="msg err" id="tkErr" hidden></p>
+      <button class="btn btn-p btn-block" type="button" data-g-bk-save>${L("Start my tokri", "मेरी टोकरी शुरू करें")}</button></div>`;
+  } else if (bs.length < 3) {
+    h += `<div class="tk-start"><button class="btn btn-p btn-block" type="button" data-g-bk-new="cart">${L("Make a tokri from my cart", "मेरे कार्ट से टोकरी बनाओ")}</button>${S.lastOrd ? `<button class="btn btn-o btn-block" type="button" data-g-bk-new="last">${L("Make a tokri from my last order", "पिछले ऑर्डर से टोकरी बनाओ")}</button>` : ""}</div>`;
+  }
+  return h;
+}
+function newDraft(src) {
+  const items = src === "last" ? (S.lastOrd?.items || []).map(it => { const k = keyForItem(it); return k ? { id: k.split("|")[0], opt: k.split("|")[1], qty: it.qty } : null; }).filter(Boolean) : cartAsItems();
+  if (!items.length) { toast(L("Add some sabzi to the cart first", "पहले कार्ट में सब्ज़ी डालें")); return false; }
+  S.tokriDraft = { items, days: [1, 4], slot: BK_SLOTS[0], pay: "cod" }; return true;
+}
+async function saveTokri() {
+  const d = S.tokriDraft; if (!d) return;
+  const days = $$("[data-g-day]").filter(b => b.getAttribute("aria-pressed") === "true").map(b => +b.dataset.gDay);
+  const err = m => { const e = $("#tkErr"); e.hidden = false; e.textContent = m; };
+  if (!days.length) return err(L("Pick at least one day", "कम से कम एक दिन चुनें"));
+  const { error } = await sb.rpc("save_basket", { p_id: null, p_title: $("#tkTitle").value, p_items: d.items, p_days: days, p_slot: $("#tkSlot").value, p_pay: $("#tkPay").value, p_active: true });
+  if (error) return err(/NEED_ADDRESS/.test(error.message) ? L("Please fill your name, phone and address in Profile first.", "पहले प्रोफ़ाइल में नाम, फ़ोन और पता भरें।") : /MAX_BASKETS/.test(error.message) ? L("You can have up to 3 tokris.", "ज़्यादा से ज़्यादा 3 टोकरी।") : errText(error));
+  S.tokriDraft = null; toast(L("Tokri started 🧺", "टोकरी शुरू हो गई 🧺")); loadAccount(true);
+}
+async function basketAction(id, act) {
+  if (act === "delete" && !confirm(L("Delete this tokri?", "ये टोकरी हटा दें?"))) return;
+  const { error } = await sb.rpc("basket_action", { p_id: id, p_action: act });
+  if (error) return toast(errText(error));
+  loadAccount(true);
+}
+
+/* ---- "Aaj kya banaye?" recipes ---- */
+S.prefs = Object.assign({ family: 4, diet: "any", spice: "normal" }, store.get("af_prefs", {}) || {});
+async function loadRecipes() {
+  try { const { data } = await sb.from("recipes").select("id,title_en,title_hi,desc_en,desc_hi,time_min,tags,items,pantry_en,pantry_hi,steps_en,steps_hi,img,sort").eq("active", true).order("sort"); S.recipes = data || []; }
+  catch { S.recipes = []; }
+  renderCook();
+}
+const TAGL = { healthy: ["Light & healthy", "हल्का-फुल्का"], quick: ["Quick", "झटपट"], no_onion_garlic: ["No onion-garlic", "बिना प्याज़-लहसुन"], jain: ["Jain", "जैन"], kids: ["Kids like it", "बच्चों की पसंद"] };
+const DIETL = { any: ["Everything", "सब चलेगा"], no_onion_garlic: ["No onion-garlic", "बिना प्याज़-लहसुन"], jain: ["Jain", "जैन"] };
+function recipeFit(r) { const d = S.prefs.diet; return d === "any" || (d === "jain" ? r.tags.includes("jain") : r.tags.includes("no_onion_garlic") || r.tags.includes("jain")); }
+function recipeLines(r, fam) {
+  const m = (fam || S.prefs.family) / 4;
+  return (r.items || []).map(it => { const p = S.products.find(x => x.id === it.id), o = p && p.options.find(o => o.k === it.opt); if (!o) return null; const q = Math.max(1, Math.round(it.qty * m)); return { p, o, q, key: p.id + "|" + o.k, price: o.price * q }; }).filter(Boolean);
+}
+function renderCook() {
+  const el = $("#cookSec"); if (!el) return;
+  const all = (S.recipes || []).filter(recipeFit);
+  if (!all.length || !S.products.length) { el.hidden = true; return; }
+  const day = Math.floor(Date.now() / 864e5), k = day % all.length, list = all.slice(k).concat(all.slice(0, k));
+  const P = S.prefs;
+  el.hidden = false;
+  el.innerHTML = `<div class="ck-hd"><div><h2>${L("What to cook today?", "आज क्या बनाएँ?")} <span>🍲</span></h2><p class="sub">${L("Recipe + all the sabzi in one tap", "रेसिपी + सारी सब्ज़ी एक टैप में")}</p></div>
+    <button class="ck-pref" type="button" data-g-prefs>👨‍👩‍👧 ${L(`${P.family} people`, `${P.family} लोग`)} · ${L(...DIETL[P.diet])} ✎</button></div>
+    ${S.prefsOpen ? `<div class="ck-prefs"><div><span>${L("People at home", "घर में कितने लोग")}</span><div class="stp"><button type="button" data-g-fam="-1">−</button><b>${P.family}</b><button type="button" data-g-fam="1">+</button></div></div>
+      <div><span>${L("Food", "खाना")}</span><div class="dchips">${Object.entries(DIETL).map(([k, v]) => `<button type="button" class="dchip" data-g-diet="${k}" aria-pressed="${P.diet === k}">${L(...v)}</button>`).join("")}</div></div>
+      <button class="btn btn-p" type="button" data-g-prefs-save>${L("Save", "सेव करें")}</button></div>` : ""}
+    <div class="ck-row">${list.map((r, i) => { const pr = S.products.find(x => x.id === r.img), tot = recipeLines(r).reduce((a, x) => a + x.price, 0);
+      return `<button class="ck-card" type="button" data-g-recipe="${r.id}">${i < 1 ? `<em class="ck-badge">${L("Today's pick", "आज की पसंद")}</em>` : ""}<span class="ck-im">${pr ? `<img src="${imgSrc(pr)}" alt="" loading="lazy" width="200" height="200">` : ""}</span>
+        <b>${esc(S.lang === "hi" ? r.title_hi || r.title_en : r.title_en)}</b><small>⏱ ${r.time_min} ${L("min", "मिनट")} · ${L("sabzi", "सब्ज़ी")} ${fmt(tot)}</small>
+        <span class="ck-tags">${r.tags.slice(0, 2).map(x => `<i>${L(...(TAGL[x] || [x, x]))}</i>`).join("")}</span></button>`; }).join("")}</div>`;
+}
+function openRecipeSheet(id) {
+  S.ck = { id, fam: S.prefs.family, skip: new Set() }; renderRecipeSheet(); openLayer($("#cookSheet")); track("view_cook", String(id));
+}
+function renderRecipeSheet() {
+  const r = (S.recipes || []).find(x => x.id === S.ck.id); if (!r) return;
+  const hi = S.lang === "hi", lines = recipeLines(r, S.ck.fam), tot = lines.filter(x => !S.ck.skip.has(x.key)).reduce((a, x) => a + x.price, 0);
+  const steps = (hi && r.steps_hi?.length ? r.steps_hi : r.steps_en) || [];
+  $("#ckBody").innerHTML = `<h4 id="ckTitle">${esc(hi ? r.title_hi || r.title_en : r.title_en)}</h4><p class="sub">${esc(hi ? r.desc_hi || r.desc_en || "" : r.desc_en || "")}</p>
+    <div class="ck-meta"><span>⏱ ${r.time_min} ${L("min", "मिनट")}</span><span class="stp"><button type="button" data-g-ckfam="-1">−</button><b>${S.ck.fam} ${L("people", "लोग")}</b><button type="button" data-g-ckfam="1">+</button></span></div>
+    <h5>${L("Sabzi from Annadata", "अन्नदाता से सब्ज़ी")}</h5>
+    <div class="ck-lines">${lines.map(x => `<label class="ck-line"><input type="checkbox" data-g-ckitem="${x.key}" ${S.ck.skip.has(x.key) ? "" : "checked"}><span>${esc(x.p["name_" + S.lang] || x.p.name_en)} <small>${esc(x.o.en)} × ${x.q}</small></span><b class="num">${fmt(x.price)}</b></label>`).join("")}</div>
+    <p class="ck-pantry">🏠 ${L("From your kitchen", "घर से")}: ${esc(hi ? r.pantry_hi || r.pantry_en || "" : r.pantry_en || "")}</p>
+    <h5>${L("How to make", "कैसे बनाएँ")}</h5><ol class="ck-steps">${steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>
+    <button class="btn btn-p btn-block ck-add" type="button" data-g-ck-add ${tot ? "" : "disabled"}>${L("Add all sabzi to cart", "सारी सब्ज़ी कार्ट में डालें")} · ${fmt(tot)}</button>
+    <p class="tp-sub" style="text-align:center;margin-top:6px">${L("Home-style recipe. Not medical or diet advice.", "घरेलू रेसिपी। ये कोई मेडिकल या डाइट सलाह नहीं है।")}</p>`;
+}
+function addRecipeToCart() {
+  const r = (S.recipes || []).find(x => x.id === S.ck.id); if (!r) return;
+  const lines = recipeLines(r, S.ck.fam).filter(x => !S.ck.skip.has(x.key));
+  for (const x of lines) S.cart[x.key] = Math.min(50, (S.cart[x.key] || 0) + x.q);
+  saveCart(); renderGrid(); renderCartUI(); renderOffers(); track("add_recipe", String(r.id));
+  closeLayer($("#cookSheet")); toast(L(`${lines.length} items added`, `${lines.length} चीज़ें कार्ट में`)); setTimeout(() => openCart("cart"), 250);
+}
+async function savePrefs() {
+  store.set("af_prefs", S.prefs); S.prefsOpen = false; renderCook();
+  if (S.session) { const { error } = await sb.rpc("save_prefs", { p: S.prefs }); if (error) console.warn(error); }
+}
+
+/* ---- account home extras ---- */
+const growHomeHTML = () => `<button class="ref-card" type="button" data-g-tab="refer"><img src="assets/ic/gift.png" alt="" width="48" height="48"><span><b>${L("Invite a friend", "दोस्त को बुलाओ")}</b><small>${L("₹50 for them, 5% of their orders for you", "उन्हें ₹50, आपको उनके ऑर्डर का 5%")}</small></span><svg class="i ch"><use href="#chev"/></svg></button>`;
+
+document.addEventListener("click", e => {
+  const el = e.target.closest("button"); if (!el) return;
+  const d = el.dataset;
+  if (d.gFb) { if (layers.includes($("#fbPage"))) { S.fbCat = d.gFb; renderBought(); $("#fbBody").scrollTop = 0; return; } return openBought(d.gFb); }
+  if ("gReorder" in d) { const n = addItemsToCart(S.lastOrd?.items); toast(L(`${n} items added`, `${n} चीज़ें कार्ट में`)); track("reorder", String(S.lastOrd?.id)); return openCart("cart"); }
+  if (d.gReorderO) { const o = (S.accData?.orders || []).find(x => x.id === +d.gReorderO); const n = addItemsToCart(o?.items); toast(L(`${n} items added`, `${n} चीज़ें कार्ट में`)); closeLayer($("#accDrawer")); return setTimeout(() => openCart("cart"), 250); }
+  if (d.gRate) { const [id, s] = d.gRate.split("|"); return rateOrder(+id, +s); }
+  if (d.gClaim) { S.claimOrd = +d.gClaim; S.claimFiles = []; S.accTab = "claim"; return renderAccount(); }
+  if ("gClaimSend" in d) return sendClaim();
+  if (d.gTab) { S.accTab = d.gTab; if (d.gTab === "refer") S.ref = null; return renderAccount(); }
+  if ("gCopy" in d) return navigator.clipboard?.writeText(refLink()).then(() => toast(L("Link copied", "लिंक कॉपी हो गया")));
+  if ("gShareRef" in d) return shareRef();
+  if ("gRefApply" in d) return applyRefManual();
+  if (d.gBk) { const [id, a] = d.gBk.split("|"); return basketAction(+id, a); }
+  if (d.gBkNew) { if (newDraft(d.gBkNew)) renderAccount(); return; }
+  if ("gBkSave" in d) return saveTokri();
+  if (d.gDay) { el.setAttribute("aria-pressed", String(el.getAttribute("aria-pressed") !== "true")); return; }
+  if ("gTokriCart" in d) { if (!S.session) { return openLogin(); } newDraft("cart"); closeLayer($("#cartDrawer")); return setTimeout(() => openAccount("tokri"), 250); }
+  if ("gPrefs" in d) { S.prefsOpen = !S.prefsOpen; return renderCook(); }
+  if (d.gFam) { S.prefs.family = Math.max(1, Math.min(15, S.prefs.family + +d.gFam)); return renderCook(); }
+  if (d.gDiet) { S.prefs.diet = d.gDiet; return renderCook(); }
+  if ("gPrefsSave" in d) return savePrefs();
+  if (d.gRecipe) return openRecipeSheet(+d.gRecipe);
+  if (d.gCkfam) { S.ck.fam = Math.max(1, Math.min(15, S.ck.fam + +d.gCkfam)); return renderRecipeSheet(); }
+  if ("gCkAdd" in d) return addRecipeToCart();
+});
+document.addEventListener("change", e => {
+  const x = e.target;
+  if (x.dataset && x.dataset.gCkitem) { x.checked ? S.ck.skip.delete(x.dataset.gCkitem) : S.ck.skip.add(x.dataset.gCkitem); return renderRecipeSheet(); }
+  if (x.id === "clPhotos") {
+    S.claimFiles = [...(S.claimFiles || []), ...x.files].slice(0, 3);
+    $("#clPrev").innerHTML = S.claimFiles.map(f => `<img src="${URL.createObjectURL(f)}" alt="" width="72" height="72">`).join("");
+  }
+});
+
 document.addEventListener("click", e => {
   const el = e.target.closest("button,a,[data-cat]"); if (!el) { if (e.target.id === "ov") closeLayer(); return; }
   const d = el.dataset;
@@ -1702,6 +2043,7 @@ async function boot() {
   readAuthErrorFromUrl();
   loadProducts();
   loadStorefront();
+  if (sb) loadRecipes();
   showCookieBar();
   if (!sb) return;
   track("visit");

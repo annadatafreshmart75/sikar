@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="Annadata">
 <link rel="preload" href="assets/fonts/mukta-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fraunces-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 <script>window.__bip=null;addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__bip=e;document.dispatchEvent(new Event("af-can-install"))});</script>
 <!-- Analytics load ONLY after the visitor accepts (cookie consent) -->
 <script>
@@ -79,12 +79,14 @@ try{var __c=JSON.parse(localStorage.getItem('af_consent')||'null');if(__c&&__c.a
   <div class="wrap">
     <div class="chips" id="chipRow" aria-label="Categories"></div>
     <div class="scr" id="scrStrip" hidden></div>
+    <div id="reBox" hidden></div>
     <a class="hb2" href="#shop" aria-label="Shop fresh vegetables and fruits">
       <div class="hb2-tx"><h2 data-t="hb2Title"></h2><p data-t="hb2Sub"></p><span class="hb2-btn" data-t="hb2Cta"></span></div>
       <img src="assets/hero-pile.png?v=1" alt="" loading="lazy" width="1258" height="859">
     </a>
     <div class="ofr-hd" id="ofrHd" hidden><h2 data-t-html="offersTitle"></h2><span class="sub" data-t="swipe"></span></div>
     <div class="ofr" id="ofrRow"></div>
+    <section class="cook" id="cookSec" hidden aria-label="What to cook today"></section>
   </div>
 </section>
 
@@ -132,6 +134,10 @@ try{var __c=JSON.parse(localStorage.getItem('af_consent')||'null');if(__c&&__c.a
 
 <div class="ov" id="ov"></div>
 
+<aside class="drawer fb-page" id="fbPage" aria-hidden="true" aria-label="Frequently bought" role="dialog">
+  <div class="dh"><button class="x" type="button" data-close aria-label="Back"><svg class="i"><use href="#back"/></svg></button><h3>Annadata Fresh Mart</h3></div>
+  <div class="db" id="fbBody"></div>
+</aside>
 <aside class="drawer" id="cartDrawer" data-clarity-mask="True" aria-hidden="true" aria-labelledby="cartTitle" role="dialog">
   <div class="dh"><button class="x" type="button" id="cartBack" hidden aria-label="Back"><svg class="i"><use href="#back"/></svg></button><h3 id="cartTitle"></h3><button class="x" type="button" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
   <div class="db" id="cartBody"></div>
@@ -145,6 +151,7 @@ try{var __c=JSON.parse(localStorage.getItem('af_consent')||'null');if(__c&&__c.a
 
 <div class="sheet ad-sheet" id="addrSheet" data-clarity-mask="True" role="dialog" aria-modal="true" aria-label="Select delivery location"><button class="x" type="button" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button><div id="addrBody"></div></div>
 <div class="sheet" id="trackSheet" data-clarity-mask="True" role="dialog" aria-modal="true" aria-labelledby="trackTitle"><button class="x" type="button" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button><h4 id="trackTitle"></h4><p class="sub" id="trackSub"></p><div id="trackMap" class="trackmap"></div><p class="sub" id="trackUpd" style="margin-top:8px"></p></div>
+<div class="sheet ck-sheet" id="cookSheet" role="dialog" aria-modal="true" aria-labelledby="ckTitle"><button class="x" type="button" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button><div id="ckBody"></div></div>
 <div class="sheet" id="optSheet" role="dialog" aria-modal="true" aria-labelledby="optTitle"><button class="x" type="button" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button><h4 id="optTitle"></h4><p class="sub" id="optSub"></p><div id="optList"></div></div>
 
 <div class="modal" id="loginModal" data-clarity-mask="True" role="dialog" aria-modal="true" aria-labelledby="loginTitle"><div class="card">
@@ -182,7 +189,7 @@ try{var __c=JSON.parse(localStorage.getItem('af_consent')||'null');if(__c&&__c.a
 <script src="assets/map.js?v=2"></script>
 <script src="config.js?v=20"></script>
 <script src="catalog.js?v=4"></script>
-<script src="app.js?v=21"></script>
+<script src="app.js?v=22"></script>
 <script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}</script>
 </body>
 </html>

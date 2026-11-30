@@ -967,3 +967,21 @@ body.has-cart .ckbar{bottom:92px}
 .slot-chip.any{grid-column:1/-1}
 .slot-chip input:checked+span{border-color:#2f8a3a;background:#EEF6EA;color:#1f6b28;box-shadow:0 0 0 1px #2f8a3a inset}
 .slot-chip input:focus-visible+span{outline:2px solid var(--forest);outline-offset:2px}
+
+/* farm-fresh promo banner (below categories) */
+.hb2{position:relative;display:flex;align-items:center;overflow:hidden;border-radius:22px;min-height:250px;margin:18px 0 6px;text-decoration:none;color:#fff;
+ background:radial-gradient(70% 140% at 88% 50%,#e9f6c9 0,#bfe08a 22%,rgba(76,150,62,0) 55%),linear-gradient(100deg,#1f6b2c 0%,#2f8a3a 45%,#5aa548 70%,#a9d46f 100%);box-shadow:0 14px 30px -20px rgba(20,70,30,.6)}
+.hb2::after{content:"";position:absolute;inset:0;background:radial-gradient(40% 60% at 72% 30%,rgba(255,255,240,.35),transparent 70%);pointer-events:none}
+.hb2-tx{position:relative;z-index:2;padding:32px 0 32px 40px;max-width:52%}
+.hb2 h2{color:#fff;font:800 44px/1.04 Mukta;margin:0;letter-spacing:-.01em;text-shadow:0 2px 0 rgba(0,0,0,.12)}
+.hb2 p{font:500 20px/1.35 Mukta;margin:10px 0 18px;color:#F1FBE8;max-width:520px}
+.hb2-btn{display:inline-block;background:#fff;color:#1d2a1f;font:700 18px Mukta;padding:10px 20px;border-radius:10px;box-shadow:0 6px 16px -8px rgba(0,0,0,.4);transition:transform .2s}
+.hb2:hover .hb2-btn{transform:translateY(-2px)}
+.hb2 img{position:absolute;right:-6px;bottom:-12px;height:112%;width:auto;z-index:1;filter:drop-shadow(0 10px 18px rgba(20,60,10,.25))}
+@media (max-width:700px){.hb2{display:block;min-height:0;padding-bottom:196px;margin-top:14px;
+ background:radial-gradient(90% 45% at 50% 100%,#cfe9a0 0,rgba(120,180,80,0) 70%),linear-gradient(180deg,#1f6b2c 0%,#2f8a3a 55%,#6fb252 100%)}
+ .hb2-tx{max-width:none;padding:22px 20px 0}.hb2 h2{font-size:30px}.hb2 p{font-size:16px;margin:8px 0 14px}.hb2-btn{font-size:16px;padding:8px 16px}
+ .hb2 img{height:205px;right:50%;transform:translateX(50%);bottom:-8px}}
+.cart-when{margin:0 0 12px}
+@media (max-width:420px){.hdr .hd-eta{font-size:21px}}
+@media (max-width:360px){.hdr .hd-eta{font-size:18px}}

@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="Annadata">
 <link rel="preload" href="assets/fonts/mukta-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fraunces-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 <script>window.__bip=null;addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__bip=e;document.dispatchEvent(new Event("af-can-install"))});</script>
 <!-- Analytics load ONLY after the visitor accepts (cookie consent) -->
 <script>
@@ -79,6 +79,10 @@ try{var __c=JSON.parse(localStorage.getItem('af_consent')||'null');if(__c&&__c.a
   <div class="wrap">
     <div class="chips" id="chipRow" aria-label="Categories"></div>
     <div class="scr" id="scrStrip" hidden></div>
+    <a class="hb2" href="#shop" aria-label="Shop fresh vegetables and fruits">
+      <div class="hb2-tx"><h2 data-t="hb2Title"></h2><p data-t="hb2Sub"></p><span class="hb2-btn" data-t="hb2Cta"></span></div>
+      <img src="assets/hero-pile.png?v=1" alt="" loading="lazy" width="1258" height="859">
+    </a>
     <div class="ofr-hd" id="ofrHd" hidden><h2 data-t-html="offersTitle"></h2><span class="sub" data-t="swipe"></span></div>
     <div class="ofr" id="ofrRow"></div>
   </div>
@@ -176,9 +180,9 @@ try{var __c=JSON.parse(localStorage.getItem('af_consent')||'null');if(__c&&__c.a
 
 <script src="assets/supabase.js"></script>
 <script src="assets/map.js?v=2"></script>
-<script src="config.js?v=19"></script>
+<script src="config.js?v=20"></script>
 <script src="catalog.js?v=4"></script>
-<script src="app.js?v=19"></script>
+<script src="app.js?v=20"></script>
 <script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}</script>
 </body>
 </html>

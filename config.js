@@ -105,8 +105,8 @@ window.TIMELINE = [
 window.FAQ = [
   {en:["Which areas of Sikar do you deliver to?","All of Sikar city. There is no minimum order. Your first 2 deliveries are free. After that, delivery is free on orders of ₹299 or more; smaller orders have a small delivery charge, shown before you pay."],
    hi:["सीकर में कहाँ-कहाँ डिलीवरी है?","पूरे सीकर शहर में। कोई न्यूनतम ऑर्डर नहीं। पहली 2 डिलीवरी फ्री। उसके बाद ₹299 या उससे ज़्यादा के ऑर्डर पर डिलीवरी फ्री; छोटे ऑर्डर पर थोड़ा डिलीवरी चार्ज लगता है, जो पेमेंट से पहले दिखता है।"]},
-  {en:["When will my order arrive?","We harvest only what is ordered, so orders placed by 9 PM are picked early next morning and delivered between 7 AM and 12 PM. At checkout you choose a one-hour window (7–8, 8–9, 9–10, 10–11 or 11–12). Orders after 9 PM are delivered the morning after."],
-   hi:["ऑर्डर कब आएगा?","हम उतना ही तोड़ते हैं जितना ऑर्डर आता है। रात 9 बजे तक का ऑर्डर अगली सुबह तोड़कर 7 से 12 बजे के बीच पहुँचाया जाता है। चेकआउट पर आप एक घंटे का समय चुन सकते हैं (7–8, 8–9, 9–10, 10–11 या 11–12)। रात 9 बजे के बाद का ऑर्डर उसके अगले दिन सुबह आएगा।"]},
+  {en:["When will my order arrive?","Orders placed by 9 PM are packed fresh early next morning (our farm items are picked for your order; the rest comes from the morning mandi) and delivered between 7 AM and 12 PM. At checkout you choose a one-hour window (7–8, 8–9, 9–10, 10–11 or 11–12). Orders after 9 PM are delivered the morning after."],
+   hi:["ऑर्डर कब आएगा?","रात 9 बजे तक का ऑर्डर अगली सुबह ताज़ा पैक करके (खेत की सब्ज़ी ऑर्डर पर तोड़ी जाती है, बाकी सुबह की मंडी से) 7 से 12 बजे के बीच पहुँचाया जाता है। चेकआउट पर आप एक घंटे का समय चुन सकते हैं (7–8, 8–9, 9–10, 10–11 या 11–12)। रात 9 बजे के बाद का ऑर्डर उसके अगले दिन सुबह आएगा।"]},
   {en:["Are the vegetables grown without chemical sprays?","Yes. Vegetables from our own farm are grown without chemical sprays, using Sitaram ji's own homemade liquid khaad. Items we source from local farmers are marked separately, without the 'Our farm' badge."],
    hi:["क्या सब्ज़ियाँ बिना केमिकल स्प्रे के उगती हैं?","हाँ। अपने खेत की सब्ज़ियाँ बिना केमिकल स्प्रे के, सीताराम जी की घर की बनी लिक्विड खाद से उगती हैं। स्थानीय किसानों से ली गई सब्ज़ियों पर 'अपना खेत' का बैज नहीं होता।"]},
   {en:["How can I pay?","Pay on delivery (cash or UPI to the delivery person), or pay online on the website with UPI, card or net banking. Reward credit in your account is applied automatically."],
@@ -117,10 +117,14 @@ window.FAQ = [
 
 window.T = {
  en:{
+  noteCart:"Order by 9 PM. Farm items are picked at dawn for your order; the rest is bought fresh from the morning mandi. You choose your one-hour window at checkout.",
+  hb2Cta:"Shop Now",
+  hb2Sub:"Seasonal vegetables & fruits from our farm and Sikar’s morning mandi, packed fresh at dawn and delivered by noon.",
+  hb2Title:"Fresh from the farm, every morning",
   slotAnyS:"Most flexible",
   slotAny:"Any time 7–12",
   slotLate:"Orders after 9 PM go to the next harvest.",
-  slotWhy:"Order by 9 PM, picked fresh at dawn for you.",
+  slotWhy:"Order by 9 PM. Packed fresh at dawn for you.",
   slotDay:"Delivery on {d}",
   nextLater:"{d}, 7 AM–12 PM",
   delAdmin:"Admin accounts cannot be deleted from here.",
@@ -298,10 +302,14 @@ window.T = {
   added:"Added to cart", removed:"Removed", installed:"App installed"
  },
  hi:{
+  noteCart:"रात 9 बजे तक ऑर्डर करें। खेत की सब्ज़ी आपके ऑर्डर पर सुबह तोड़ी जाती है, बाकी सुबह की मंडी से ताज़ा लाई जाती है। चेकआउट पर एक घंटे का समय चुनें।",
+  hb2Cta:"अभी खरीदें",
+  hb2Sub:"हमारे खेत और सीकर की सुबह की मंडी से मौसमी सब्ज़ी-फल, सुबह ताज़ा पैक और दोपहर से पहले आपके घर।",
+  hb2Title:"खेत से ताज़ा, हर सुबह",
   slotAnyS:"सबसे आसान",
   slotAny:"7–12 कभी भी",
   slotLate:"रात 9 बजे के बाद का ऑर्डर अगली तोड़ाई में जाएगा।",
-  slotWhy:"रात 9 बजे तक ऑर्डर, सुबह आपके लिए ताज़ा तोड़ा जाएगा।",
+  slotWhy:"रात 9 बजे तक ऑर्डर करें। सुबह आपके लिए ताज़ा पैक होगा।",
   slotDay:"{d} को डिलीवरी",
   nextLater:"{d}, सुबह 7–12 डिलीवरी",
   delAdmin:"एडमिन अकाउंट यहाँ से नहीं हटता।",

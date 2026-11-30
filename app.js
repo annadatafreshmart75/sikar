@@ -182,7 +182,7 @@ function renderGrid() {
   const cat = window.CATS.find(c => c.id === S.cat);
   $("#catTitle").textContent = S.q ? `"${S.q}"` : (cat ? cat[S.lang] : "");
   $("#catCount").textContent = `(${list.length})`;
-  const note = `<div class="note"><svg class="i" style="color:var(--leaf)"><use href="#sprout"/></svg><span>${t("noteFarm")}</span></div>`;
+  const note = "";
   if (!S.loaded && !list.length) { grid.innerHTML = note + Array(5).fill('<div class="pc skel"><div class="pim"></div><h4>…</h4><span class="q">…</span></div>').join(""); return; }
   grid.innerHTML = note + (list.length ? list.map(cardHTML).join("") : `<div class="empty-s">${t("noResults")}</div>`);
 }
@@ -341,7 +341,9 @@ function renderDrawer() {
   const hint = `<div class="hint"><img class="hint-ic" src="assets/ic/rider.png" alt="" width="40" height="40"><span style="flex:1">${deliveryHint(tt.sub)}<span class="hprog"><i style="width:${fpct}%"></i></span></span></div>`;
   if (S.view === "cart") {
     $("#cartTitle").textContent = t("cart");
-    body.innerHTML = hint + `<div class="box">` + Object.entries(S.cart).map(([key, q]) => {
+    const dd0 = deliveryDay();
+    const when = `<div class="slot-day cart-when">🌅 <b>${esc(t("slotDay", { d: dd0.label }))}, 7 AM–12 PM</b><small>${t("noteCart")}${dd0.add === 2 ? " " + t("slotLate") : ""}</small></div>`;
+    body.innerHTML = hint + when + `<div class="box">` + Object.entries(S.cart).map(([key, q]) => {
       const { p, o } = lineInfo(key);
       return `<div class="line"><img src="${imgSrc(p)}" alt=""><div><b>${esc(pname(p))}</b><small>${esc(oname(o))}</small><div class="lp num">${fmt(o.price * q)}${o.mrp > o.price ? `<s>${fmt(o.mrp * q)}</s>` : ""}</div></div>
         <div class="stp"><button type="button" data-dec="${key}" aria-label="−">−</button><span class="num">${q}</span><button type="button" data-inc="${key}" aria-label="+">+</button></div></div>`;

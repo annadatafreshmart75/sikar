@@ -1,0 +1,1 @@
+- Admin icons (people, chart, bars, store, warn, briefcase, hand, cart2, expense, bank, ledger, calendar): Microsoft Fluent Emoji 3D, MIT

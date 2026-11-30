@@ -1,0 +1,4 @@
+-- Applied 2026-11-30 via MCP: managers table + is_manager()/is_order_staff(),
+-- order RPCs open to managers, fin_purchases/fin_expenses/fin_staff/fin_staff_pay/fin_investments
+-- (admin-only RLS + explicit grants), admin_finance(p_from,p_to), admin_buy_list(p_day),
+-- admin_managers/admin_save_manager/admin_delete_manager.

@@ -16,7 +16,7 @@
 header{background:var(--deep);color:#fff;padding:10px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
 header img{height:36px;background:var(--cream);border-radius:8px;padding:3px}
 header small{opacity:.85}
-main{width:min(100% - 24px,1100px);margin:16px auto 60px}
+main{width:min(100% - 24px,1100px);margin:16px auto 60px}main:has(.shell){width:100%;margin:0}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 button,.btn{font:inherit;cursor:pointer}
 .tabs button,.btn{border:1.5px solid var(--deep);background:#fff;color:var(--deep);border-radius:999px;padding:7px 15px;font-weight:700;text-decoration:none;display:inline-block}
@@ -52,7 +52,58 @@ th{font-size:13px;color:var(--muted);font-weight:700}
 #pane{position:fixed;inset:0;z-index:30;background:rgba(15,25,17,.45);display:none;justify-content:flex-end}
 #pane.open{display:flex}#paneIn{background:var(--cream);width:min(640px,100%);height:100%;overflow:auto;padding:18px}
 .tabs{position:sticky;top:56px;z-index:4;background:var(--cream);padding:8px 0;overflow-x:auto;flex-wrap:nowrap}.tabs button{white-space:nowrap}
-.pill{display:inline-block;background:#E6F0DC;color:#1F4D2B;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:600;margin:4px 2px 0 0}</style>
+.pill{display:inline-block;background:#E6F0DC;color:#1F4D2B;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:600;margin:4px 2px 0 0}
+/* ===== control room ===== */
+body{background:#F3F6EF}
+.shell{display:grid;grid-template-columns:250px 1fr;gap:0;min-height:calc(100vh - 60px);background:linear-gradient(90deg,#163A20 250px,transparent 250px)}
+.side{background:linear-gradient(180deg,#1F4D2B,#163A20);color:#fff;padding:14px 10px;position:sticky;top:56px;height:calc(100vh - 56px);overflow:auto}
+.ng h6{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#A9C9A0;margin:14px 10px 6px}
+.nv{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:#E9F2E4;font:600 14.5px inherit;font-family:inherit;padding:8px 10px;border-radius:12px;text-align:left;cursor:pointer}
+.nv:hover{background:rgba(255,255,255,.08)}.nv.on{background:#fff;color:#1F4D2B;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.mgr-note{font-size:12px;color:#CFE3C8;margin:16px 10px}
+.mainp{padding:18px 22px 40px;min-width:0}
+.ttl{display:flex;align-items:center;gap:12px;margin-bottom:14px}.ttl h1{margin:0;font-size:24px;color:var(--deep)}
+.hamb{display:none;border:0;background:#fff;border-radius:10px;font-size:20px;padding:6px 11px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:#fff;border-radius:18px;padding:14px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 2px 10px rgba(31,77,43,.07);border:1px solid #E7EEE1}
+.kpi small{display:block;color:var(--muted);font-weight:600;font-size:12.5px}.kpi b{display:block;font-size:24px;color:#14301C;line-height:1.2}.kpi em{font-style:normal;font-size:12px;color:var(--muted)}
+.kpi.good{background:linear-gradient(135deg,#2f8a3a,#1F4D2B);border:0}.kpi.good *{color:#fff!important}
+.kpi.bad{background:linear-gradient(135deg,#C94A36,#8E2A1D);border:0}.kpi.bad *{color:#fff!important}
+.kpi.warnk{border-color:#E3A93B;background:#FFF8EA}
+.panel{background:#fff;border-radius:18px;padding:16px;box-shadow:0 2px 10px rgba(31,77,43,.07);border:1px solid #E7EEE1;margin-bottom:14px;min-width:0}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.ph h3{margin:0;font-size:16px;color:var(--deep)}
+.grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:14px}.grid2>.panel{margin-bottom:0}.grid2{margin-bottom:14px}
+.chart{width:100%;height:240px;display:block}.chart .bs{fill:#2f8a3a}.chart .bc{fill:#E3A93B}.chart .grid{stroke:#EEF2EA}.chart text{font-size:10px;fill:#6B7A6D}
+.legend{display:flex;gap:16px;font-size:12.5px;color:var(--muted);margin-bottom:4px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}.ls{background:#2f8a3a}.lc{background:#E3A93B}
+.hbar{display:grid;grid-template-columns:110px 1fr 70px;gap:8px;align-items:center;font-size:13.5px;margin:7px 0}.hbar i{height:10px;border-radius:99px;background:linear-gradient(90deg,#4E9A3E,#2f8a3a)}.hbar span:last-child{text-align:right;font-weight:700}
+.donut-w{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.donut{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;flex:none}.donut>div{width:96px;height:96px;border-radius:50%;background:#fff;display:grid;place-items:center;text-align:center;align-content:center}.donut b{font-size:16px}.donut small{font-size:11px;color:var(--muted)}
+.dl{list-style:none;padding:0;margin:0;flex:1;min-width:160px}.dl li{display:grid;grid-template-columns:12px 1fr auto 40px;gap:8px;align-items:center;font-size:13.5px;padding:4px 0}.dl i{width:10px;height:10px;border-radius:3px}.dl em{font-style:normal;color:var(--muted);text-align:right;font-size:12px}
+.pl{display:flex;justify-content:space-between;align-items:center;border-radius:20px;padding:18px 22px;margin-bottom:14px;color:#fff}.pl.good{background:linear-gradient(135deg,#2f8a3a,#1F4D2B)}.pl.bad{background:linear-gradient(135deg,#C94A36,#8E2A1D)}
+.pl small{letter-spacing:.12em;font-weight:800;opacity:.85}.pl b{display:block;font-size:36px}.pl em{font-style:normal;opacity:.9;font-size:13.5px}
+.rng{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}.chip{border:1.5px solid #CFDCC6;background:#fff;border-radius:99px;padding:6px 13px;font-weight:700;color:var(--deep);cursor:pointer;font-family:inherit}.chip.on{background:var(--deep);color:#fff;border-color:var(--deep)}
+.rng-c{display:flex;gap:6px;align-items:center;font-size:13px}.rng-c input{padding:5px 7px;border:1px solid var(--line);border-radius:9px;font-family:inherit}
+.inv{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.inv>div{background:#F5F8F2;border-radius:12px;padding:10px}.inv small{color:var(--muted);font-size:12px}.inv b{display:block;font-size:18px}.inv .g b{color:#2f8a3a}.inv .r b{color:var(--red)}
+.prog{height:12px;background:#EEF2EA;border-radius:99px;overflow:hidden;margin:12px 0 4px}.prog.big{height:20px}.prog i{display:block;height:100%;background:linear-gradient(90deg,#E3A93B,#2f8a3a);border-radius:99px}
+.frm{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}.frm.one{grid-template-columns:1fr}
+.frm label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--muted)}.frm label.w{grid-column:span 2}
+.frm input,.frm select{padding:9px 10px;border:1.5px solid var(--line);border-radius:11px;font:500 14.5px inherit;font-family:inherit;background:#fff;color:#14301C}
+.frm input:focus,.frm select:focus{outline:2px solid #4E9A3E;border-color:transparent}
+.tbl{overflow-x:auto}.tbl table{width:100%;border-collapse:collapse;font-size:14px}.tbl th{text-align:left;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:8px;border-bottom:1.5px solid #E7EEE1}.tbl td{padding:9px 8px;border-bottom:1px solid #F0F3EC;vertical-align:top}
+.tot{font-size:20px;color:var(--deep)}
+.btn.r{border-color:var(--red);color:var(--red)}
+.staff{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.sc{background:#fff;border-radius:18px;padding:14px;border:1px solid #E7EEE1;box-shadow:0 2px 10px rgba(31,77,43,.07)}.sc.off{opacity:.6}
+.sc-h{display:flex;gap:10px;align-items:center}.sc-h small{display:block;color:var(--muted)}.av{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#4E9A3E,#1F4D2B);color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px;flex:none}
+.sc-n{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}.sc-n div{background:#F5F8F2;border-radius:10px;padding:7px}.sc-n small{font-size:11px;color:var(--muted)}.sc-n b{display:block}.sc-n .r b{color:var(--red)}.sc-n .g b{color:#2f8a3a}
+.acts{gap:6px;flex-wrap:wrap;justify-content:flex-start}
+.badge.n{background:#EEE;color:#555}.mrow{padding:10px 0;border-bottom:1px solid #F0F3EC}
+.sec{color:var(--deep);margin:18px 0 8px}
+.stat img{display:block;margin-bottom:4px}
+#atoast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(30px);background:#14301C;color:#fff;padding:11px 18px;border-radius:99px;font-weight:700;opacity:0;transition:.25s;z-index:60}#atoast.on{opacity:1;transform:translateX(-50%)}
+@media(max-width:900px){.shell{grid-template-columns:1fr}.side{position:fixed;left:0;top:0;height:100vh;width:260px;z-index:40;transform:translateX(-100%);transition:.25s}body.navopen .side{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.35)}.hamb{display:block}.shell{background:none}.kpis{grid-template-columns:1fr 1fr;gap:8px}.kpi{flex-direction:column;align-items:flex-start;gap:4px;padding:12px}.kpi img{width:32px;height:32px}.kpi b{font-size:19px}.sc-n{grid-template-columns:1fr 1fr 1fr}.grid2{grid-template-columns:1fr}.mainp{padding:14px 12px 40px}.frm label.w{grid-column:auto}.pl b{font-size:28px}}
+@media print{.side,.ttl,header,.rng,.panel:not(:first-child){display:none!important}.shell{display:block}}
+</style>
 <meta name="referrer" content="no-referrer">
 <style>html{display:none}</style><script>if (self === top) document.documentElement.style.display = "block"; else top.location = self.location;</script>
 </head>
@@ -62,7 +113,7 @@ th{font-size:13px;color:var(--muted);font-weight:700}
 <div id="pane" onclick="if(event.target===this)this.classList.remove('open')"><div id="paneIn"></div></div>
 <script src="assets/supabase.js"></script>
 <script src="assets/map.js?v=2"></script>
-<script src="config.js?v=8"></script>
+<script src="config.js?v=20"></script>
 <script>
 const sb = supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce", storageKey: "af-auth" } });
 const $ = s => document.querySelector(s), app = $("#app");
@@ -77,6 +128,7 @@ async function start() {
   if (!session) return loginView();
   $("#who").innerHTML = `<small>${esc(session.user.email || "")}</small> <button class="btn s" onclick="logout()">Logout</button>`;
   const { data: isAdmin, error } = await sb.rpc("is_admin");
+  if (!error && !isAdmin) { const { data: isMgr } = await sb.rpc("is_manager"); if (isMgr) { ROLE = "manager"; tab = "orders"; render(); return; } }
   if (error || !isAdmin) { app.innerHTML = `<div class="card login"><p class="err">Ye account admin nahi hai.</p><p class="sub">${esc(session.user.email || "")} se login hua hai. Admin email se login karein.</p><button class="btn" onclick="logout()">Dusre email se login</button></div>`; return; }
   render();
 }
@@ -138,35 +190,11 @@ async function verify() { const { error } = await sb.auth.verifyOtp({ email, tok
 function google() { sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.href.split("#")[0].split("?")[0] } }); }
 async function logout() { await sb.auth.signOut({ scope: "local" }); location.reload(); }
 
-function render() {
-  app.innerHTML = `<div class="tabs" role="tablist">${[["home", "🏠 Dashboard"], ["orders", "📦 Orders"], ["customers", "👥 Customers"], ["payments", "💰 Payments"], ["visitors", "📊 Visitors"], ["riders", "🛵 Delivery boys"], ["stores", "🏪 Stores & charge"], ["complaints", "⚠️ Shikayat"], ["members", "💳 Membership"], ["products", "🥬 Sabzi & rate"], ["offers", "🎁 Offers & Scratch"], ["apps", "🙋 Team form"]].map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" onclick="tab='${k}';render()">${l}</button>`).join("")}</div><div id="body"><p>Loading…</p></div>`;
-  ({ home, orders, customers, payments, visitors, riders, stores, complaints, members, products, offers, apps })[tab]();
-}
 async function names(ids) { const { data } = await sb.from("profiles").select("id,full_name,phone,email").in("id", [...new Set(ids)]); return Object.fromEntries((data || []).map(p => [p.id, p])); }
 
 let RIDERS = [];
 async function loadRiders() { const { data } = await sb.rpc("admin_riders"); RIDERS = data || []; return RIDERS; }
 function go(t, f) { tab = t; if (f) filter = f; render(); scrollTo(0, 0); }
-async function home() {
-  const { data: d, error } = await sb.rpc("admin_dashboard");
-  if (error) return $("#body").innerHTML = `<p class="err">${esc(error.message)}</p>`;
-  const tile = (n, l, act, cls) => `<button class="stat ${cls || ""}" onclick="${act}"><b>${n}</b>${l}</button>`;
-  $("#body").innerHTML = `<h3 class="sec">Abhi karna hai</h3><div class="stats">
-    ${tile(d.to_confirm, "Naye order: confirm karne hain", "go('orders','new')", d.to_confirm ? "hot" : "")}
-    ${tile(d.to_assign, "Confirmed: delivery boy dena hai", "go('orders','confirmed')", d.to_assign ? "hot" : "")}
-    ${tile(d.in_progress, "Chal rahe (confirmed + raste mein)", "go('orders','active')")}
-    ${tile(d.open_complaints, "Khuli shikayat", "go('complaints')", d.open_complaints ? "hot" : "")}
-    ${tile(d.pending_memberships, "Membership payment check", "go('members')", d.pending_memberships ? "hot" : "")}</div>
-  <h3 class="sec">Aaj</h3><div class="stats">
-    ${tile(d.delivered_today, "Aaj deliver hue", "go('orders','delivered')")}
-    ${tile(fmt(d.earned_today), "Aaj ki kamaai (sirf delivered)", "go('payments')", "money")}
-    ${tile(fmt(d.received_today), "Aaj paisa aaya (cash + UPI)", "go('payments')", "money")}
-    ${tile(fmt(d.cash_pending), "Deliver ho gaya, paisa baaki", "go('payments')", d.cash_pending ? "hot" : "")}</div>
-  <h3 class="sec">Is mahine</h3><div class="stats">
-    ${tile(fmt(d.earned_month), d.orders_month + " orders deliver hue", "go('payments')", "money")}
-    ${tile(d.customers, "Customers", "go('customers')")}</div>
-  <p class="sub">Kamaai sirf <b>Delivered</b> orders ki gini jaati hai. Naya ya cancelled order kamaai mein nahi judta.</p>`;
-}
 const STAGES = { new: ["placed", "awaiting_payment"], confirmed: ["confirmed"], active: ["confirmed", "out_for_delivery"], out: ["out_for_delivery"], delivered: ["delivered"], cancelled: ["cancelled"] };
 async function orders() {
   await Promise.all([loadRiders(), loadStores()]);
@@ -479,6 +507,288 @@ function rewardBox(o) {
   if (r.bag_pending) lines.push(`🛍️ <b>Thaila dena hai</b> <button class="btn s g" onclick="cardDone(${r.card_id},true)">De diya</button>`);
   return `<div style="margin-top:8px;padding:10px 12px;border-radius:12px;background:linear-gradient(110deg,#f5ecff,#fff3f8);border:1px solid #e8d6f5"><b style="color:#3b1d6e">🏆 WINNER – Card #${r.card_no} – ${esc(r.label)}</b>${pay}${lines.length ? `<div class="sub">${lines.join(" · ")}</div>` : ""}</div>`;
 }
+/* ================= Business control: navigation, finance, purchases, expenses, team, investment, managers ================= */
+let ROLE = "admin";
+const NAV = [
+  ["Business", [["home", "home", "Dashboard"], ["fin", "chart", "Hisaab · Profit / Loss"]]],
+  ["Roz ka kaam", [["orders", "orders", "Orders"], ["buy", "cart2", "Kharidari"], ["riders", "rider", "Delivery boys"], ["complaints", "warn", "Shikayat"]]],
+  ["Paisa", [["expenses", "expense", "Kharche"], ["team", "people", "Team & salary"], ["invest", "bank", "Investment"], ["payments", "wallet", "Payments"], ["members", "pay", "Wallet top-ups"]]],
+  ["Customers & dukaan", [["customers", "profile", "Customers"], ["visitors", "bars", "Visitors"], ["products", "fresh", "Sabzi & rate"], ["offers", "gift", "Offers & Scratch"], ["stores", "store", "Stores & charge"]]],
+  ["Settings", [["managers", "briefcase", "Managers"], ["apps", "hand", "Team form"]]]
+];
+const MGR_TABS = ["orders", "buy"];
+const ymd = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const addDays = (s, n) => { const d = new Date(s + "T00:00:00"); d.setDate(d.getDate() + n); return ymd(d); };
+const today = () => ymd(new Date());
+const monthStart = () => today().slice(0, 8) + "01";
+const dshort = s => new Date(s + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+const num = v => Math.round(Number(String(v || "").replace(/[^\d.]/g, "")) || 0);
+const toast = m => { let t = $("#atoast"); if (!t) { t = document.createElement("div"); t.id = "atoast"; document.body.appendChild(t); } t.textContent = m; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2200); };
+const errBox = e => `<p class="err">${esc(e && e.message || e)}</p>`;
+
+function render() {
+  const allowed = ROLE === "admin" ? null : MGR_TABS;
+  if (allowed && !allowed.includes(tab)) tab = "orders";
+  const nav = NAV.map(([g, items]) => {
+    const it = items.filter(([k]) => !allowed || allowed.includes(k));
+    return it.length ? `<div class="ng"><h6>${g}</h6>${it.map(([k, ic, l]) => `<button class="nv${tab === k ? " on" : ""}" onclick="go('${k}')"><img src="assets/ic/${ic}.png" alt="" width="26" height="26">${l}</button>`).join("")}</div>` : "";
+  }).join("");
+  const cur = NAV.flatMap(g => g[1]).find(x => x[0] === tab);
+  app.innerHTML = `<div class="shell"><aside class="side" id="side">${nav}${ROLE === "manager" ? `<p class="mgr-note">Manager access: sirf orders aur kharidari list.</p>` : ""}</aside>
+    <section class="mainp"><div class="ttl"><button class="hamb" type="button" onclick="document.body.classList.toggle('navopen')" aria-label="Menu">☰</button><img src="assets/ic/${cur[1]}.png" alt="" width="40" height="40"><h1>${cur[2]}</h1></div><div id="body"><p class="sub">Loading…</p></div></section></div>`;
+  document.body.classList.remove("navopen");
+  ({ home, fin, orders, buy, riders, complaints, expenses, team, invest, payments, members, customers, visitors, products, offers, stores, managers, apps })[tab]();
+}
+
+/* ---------- shared finance widgets ---------- */
+function kpi(label, val, ic, cls, sub) { return `<div class="kpi ${cls || ""}"><img src="assets/ic/${ic}.png" alt="" width="44" height="44"><div><small>${label}</small><b>${val}</b>${sub ? `<em>${sub}</em>` : ""}</div></div>`; }
+function barChart(rows) {
+  if (!rows.length) return `<p class="sub">Is samay ka koi data nahi.</p>`;
+  let data = rows;
+  if (rows.length > 62) { const m = {}; rows.forEach(r => { const k = r.d.slice(0, 7); m[k] = m[k] || { d: k + "-01", s: 0, c: 0, mon: 1 }; m[k].s += r.s; m[k].c += r.c; }); data = Object.values(m); }
+  const max = Math.max(1, ...data.map(r => Math.max(r.s, r.c))), W = 760, H = 220, bw = W / data.length;
+  const step = Math.ceil(data.length / 12);
+  const bars = data.map((r, i) => {
+    const x = i * bw, hs = r.s / max * (H - 30), hc = r.c / max * (H - 30), w = Math.max(2, bw * 0.36);
+    const lbl = i % step === 0 ? `<text x="${x + bw / 2}" y="${H + 14}" text-anchor="middle">${r.mon ? new Date(r.d).toLocaleDateString("en-IN", { month: "short" }) : dshort(r.d)}</text>` : "";
+    return `<g><title>${r.mon ? r.d.slice(0, 7) : dshort(r.d)} — Bikri ${fmt(r.s)}, Kharcha ${fmt(r.c)}</title><rect x="${x + bw * 0.12}" y="${H - hs}" width="${w}" height="${hs}" rx="3" class="bs"/><rect x="${x + bw * 0.5}" y="${H - hc}" width="${w}" height="${hc}" rx="3" class="bc"/>${lbl}</g>`;
+  }).join("");
+  return `<div class="legend"><span><i class="ls"></i>Bikri</span><span><i class="lc"></i>Kharcha (sabzi + kharche + salary)</span></div><svg class="chart" viewBox="0 0 ${W} ${H + 20}" preserveAspectRatio="none">${[0.25, 0.5, 0.75].map(f => `<line x1="0" x2="${W}" y1="${H - f * (H - 30)}" y2="${H - f * (H - 30)}" class="grid"/>`).join("")}${bars}</svg>`;
+}
+const DCOL = ["#2f8a3a", "#E3A93B", "#7A4BC4", "#3B8FD6", "#D9534F", "#14A3A3", "#9C6B3A", "#E06FB0", "#6B7A8F"];
+function donut(parts, centerLbl) {
+  const tot = parts.reduce((a, p) => a + p.v, 0);
+  if (!tot) return `<p class="sub">Abhi koi entry nahi.</p>`;
+  let acc = 0; const seg = parts.map((p, i) => { const a = acc / tot * 360, b = (acc + p.v) / tot * 360; acc += p.v; return `${DCOL[i % DCOL.length]} ${a}deg ${b}deg`; }).join(",");
+  return `<div class="donut-w"><div class="donut" style="background:conic-gradient(${seg})"><div><b>${fmt(tot)}</b><small>${centerLbl}</small></div></div>
+    <ul class="dl">${parts.map((p, i) => `<li><i style="background:${DCOL[i % DCOL.length]}"></i><span>${esc(p.k)}</span><b>${fmt(p.v)}</b><em>${Math.round(p.v * 100 / tot)}%</em></li>`).join("")}</ul></div>`;
+}
+function rangePicker(cur, fn) {
+  const opts = [["today", "Aaj"], ["7", "7 din"], ["month", "Is mahina"], ["last", "Pichhla mahina"], ["90", "3 mahine"], ["year", "Is saal"]];
+  return `<div class="rng">${opts.map(([k, l]) => `<button class="chip${cur.k === k ? " on" : ""}" onclick="${fn}('${k}')">${l}</button>`).join("")}
+    <span class="rng-c"><input type="date" id="rgF" value="${cur.from}"> – <input type="date" id="rgT" value="${cur.to}"> <button class="btn s" onclick="${fn}('custom')">Dikhao</button></span></div>`;
+}
+function rangeFor(k) {
+  const t = today();
+  if (k === "today") return { k, from: t, to: t };
+  if (k === "7") return { k, from: addDays(t, -6), to: t };
+  if (k === "90") return { k, from: addDays(t, -89), to: t };
+  if (k === "year") return { k, from: t.slice(0, 4) + "-01-01", to: t };
+  if (k === "last") { const d = new Date(monthStart() + "T00:00:00"); d.setMonth(d.getMonth() - 1); const f = ymd(d); return { k, from: f, to: addDays(monthStart(), -1) }; }
+  if (k === "custom") { const f = $("#rgF")?.value || monthStart(), to = $("#rgT")?.value || t; return { k, from: f <= to ? f : to, to: f <= to ? to : f }; }
+  return { k: "month", from: monthStart(), to: t };
+}
+
+/* ---------- Dashboard (business summary + today's work) ---------- */
+async function home() {
+  const [{ data: d, error }, { data: f }] = await Promise.all([sb.rpc("admin_dashboard"), sb.rpc("admin_finance", { p_from: monthStart(), p_to: today() })]);
+  if (error) return $("#body").innerHTML = errBox(error);
+  const fx = f || {}, cost = (fx.purchases || 0) + (fx.expenses || 0) + (fx.salaries || 0), pl = (fx.sales || 0) - cost;
+  const tile = (n, l, act, cls, ic) => `<button class="stat ${cls || ""}" onclick="${act}">${ic ? `<img src="assets/ic/${ic}.png" alt="" width="34" height="34">` : ""}<b>${n}</b>${l}</button>`;
+  $("#body").innerHTML = `
+  <div class="kpis">${kpi("Is mahine ki bikri", fmt(fx.sales), "chart", "", `${fx.orders || 0} orders deliver`)}${kpi("Is mahine ka kharcha", fmt(cost), "expense", "", "sabzi + kharche + salary")}${kpi(pl >= 0 ? "Is mahine ka munafa" : "Is mahine ka nuksaan", fmt(Math.abs(pl)), pl >= 0 ? "purse" : "warn", pl >= 0 ? "good" : "bad")}${kpi("Aaj ki kamaai", fmt(d.earned_today), "wallet", "", `${d.delivered_today} deliver hue`)}</div>
+  <div class="grid2"><div class="panel"><div class="ph"><h3>Is mahine: bikri vs kharcha</h3><button class="btn s" onclick="go('fin')">Poora hisaab →</button></div>${barChart(fx.by_day || [])}</div>
+  <div class="panel"><div class="ph"><h3>Sabse zyada biki</h3></div>${(fx.top_items || []).length ? (() => { const mx = Math.max(...fx.top_items.map(x => x.s)); return fx.top_items.map(x => `<div class="hbar"><span>${esc(x.k)}</span><i style="width:${Math.max(4, x.s * 100 / mx)}%"></i><span>${fmt(x.s)}</span></div>`).join(""); })() : `<p class="sub">Abhi koi delivered order nahi.</p>`}</div></div>
+  <h3 class="sec">Abhi karna hai</h3><div class="stats">
+    ${tile(d.to_confirm, "Naye order: confirm karne hain", "go('orders','new')", d.to_confirm ? "hot" : "", "orders")}
+    ${tile(d.to_assign, "Confirmed: delivery boy dena hai", "go('orders','confirmed')", d.to_assign ? "hot" : "", "rider")}
+    ${tile(d.in_progress, "Chal rahe orders", "go('orders','active')", "", "clock")}
+    ${tile(d.open_complaints, "Khuli shikayat", "go('complaints')", d.open_complaints ? "hot" : "", "warn")}
+    ${tile(fmt(d.cash_pending), "Deliver ho gaya, paisa baaki", "go('payments')", d.cash_pending ? "hot" : "", "wallet")}
+    ${tile("📋", "Kal ki kharidari list", "go('buy')", "", "cart2")}</div>
+  <h3 class="sec">Aaj</h3><div class="stats">
+    ${tile(d.delivered_today, "Aaj deliver hue", "go('orders','delivered')", "", "orders")}
+    ${tile(fmt(d.received_today), "Aaj paisa aaya (cash + UPI)", "go('payments')", "money", "pay")}
+    ${tile(d.customers, "Kul customers", "go('customers')", "", "people")}
+    ${tile(d.pending_memberships, "Wallet payment check", "go('members')", d.pending_memberships ? "hot" : "", "bank")}</div>
+  <p class="sub">Bikri sirf <b>Delivered</b> orders ki gini jaati hai. Kharcha = Kharidari + Kharche + Salary jo aapne entry kiye.</p>`;
+}
+
+/* ---------- Hisaab: Profit & Loss ---------- */
+let FIN_R = rangeFor("month");
+async function fin(k) {
+  if (k) FIN_R = rangeFor(k);
+  const { data: f, error } = await sb.rpc("admin_finance", { p_from: FIN_R.from, p_to: FIN_R.to });
+  if (error) return $("#body").innerHTML = errBox(error);
+  const cost = f.purchases + f.expenses + f.salaries, pl = f.sales - cost, margin = f.sales ? Math.round(pl * 100 / f.sales) : 0;
+  const netAll = f.sales_all - f.costs_all, rec = f.invested_total ? Math.round(netAll * 100 / f.invested_total) : 0;
+  $("#body").innerHTML = rangePicker(FIN_R, "fin") + `
+  <p class="sub">${dshort(FIN_R.from)} se ${dshort(FIN_R.to)} tak</p>
+  <div class="kpis">${kpi("Bikri", fmt(f.sales), "chart", "", `${f.orders} orders`)}${kpi("Sabzi / maal kharidari", fmt(f.purchases), "cart2")}${kpi("Kharche", fmt(f.expenses), "expense")}${kpi("Salary / mazdoori", fmt(f.salaries), "people")}</div>
+  <div class="pl ${pl >= 0 ? "good" : "bad"}"><div><small>${pl >= 0 ? "MUNAFA" : "NUKSAAN"}</small><b>${pl < 0 ? "−" : ""}${fmt(Math.abs(pl))}</b><em>Bikri ${fmt(f.sales)} − Kharcha ${fmt(cost)}${f.sales ? ` · margin ${margin}%` : ""}</em></div><img src="assets/ic/${pl >= 0 ? "purse" : "warn"}.png" alt="" width="70" height="70"></div>
+  <div class="panel"><div class="ph"><h3>Roz ki bikri vs kharcha</h3></div>${barChart(f.by_day || [])}</div>
+  <div class="grid2"><div class="panel"><div class="ph"><h3>Paisa kahan gaya</h3></div>${donut([{ k: "Sabzi / maal", v: f.purchases }, { k: "Kharche", v: f.expenses }, { k: "Salary", v: f.salaries }].filter(p => p.v), "kul kharcha")}</div>
+  <div class="panel"><div class="ph"><h3>Kharche: category</h3><button class="btn s" onclick="go('expenses')">Kharche →</button></div>${donut((f.exp_by_cat || []).map(x => ({ k: x.k, v: x.s })), "kharche")}</div></div>
+  <div class="grid2"><div class="panel"><div class="ph"><h3>Kharidari: kahan se</h3></div>${donut((f.pur_by_source || []).map(x => ({ k: SRC[x.k] || x.k, v: x.s })), "kharidari")}</div>
+  <div class="panel"><div class="ph"><h3>Investment vs return (shuru se ab tak)</h3><button class="btn s" onclick="go('invest')">Investment →</button></div>
+    <div class="inv"><div><small>Kul invest kiya</small><b>${fmt(f.invested_total)}</b></div><div><small>Kul bikri</small><b>${fmt(f.sales_all)}</b></div><div><small>Kul kharcha</small><b>${fmt(f.costs_all)}</b></div><div class="${netAll >= 0 ? "g" : "r"}"><small>Kul munafa</small><b>${netAll < 0 ? "−" : ""}${fmt(Math.abs(netAll))}</b></div></div>
+    ${f.invested_total ? `<div class="prog"><i style="width:${Math.max(0, Math.min(100, rec))}%"></i></div><p class="sub">Lagaye paise ka <b>${rec}%</b> munafe se wapas aa chuka hai${rec >= 100 ? " 🎉" : ""}.</p>` : `<p class="sub">Investment ki entry daalenge to yahan dikhega kitna paisa wapas aaya.</p>`}</div></div>
+  <div class="row" style="justify-content:flex-end;gap:8px"><button class="btn" onclick="exportCSV()">⬇ Excel (CSV) download</button></div>`;
+}
+async function exportCSV() {
+  const q = (t, c) => sb.from(t).select(c).gte("day", FIN_R.from).lte("day", FIN_R.to).order("day");
+  const [p, e, s] = await Promise.all([q("fin_purchases", "day,item,source,supplier,qty_kg,amount,note"), q("fin_expenses", "day,category,paid_to,amount,note"), q("fin_staff_pay", "day,kind,amount,for_month,note,fin_staff(name)")]);
+  const rows = [["Date", "Type", "Detail", "From/To", "Qty kg", "Amount", "Note"]];
+  (p.data || []).forEach(r => rows.push([r.day, "Kharidari", r.item, (SRC[r.source] || r.source) + (r.supplier ? " – " + r.supplier : ""), r.qty_kg ?? "", r.amount, r.note || ""]));
+  (e.data || []).forEach(r => rows.push([r.day, "Kharcha", r.category, r.paid_to || "", "", r.amount, r.note || ""]));
+  (s.data || []).forEach(r => rows.push([r.day, "Salary", r.kind + (r.for_month ? " " + r.for_month : ""), r.fin_staff?.name || "", "", r.amount, r.note || ""]));
+  const csv = "﻿" + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `annadata-hisaab-${FIN_R.from}-to-${FIN_R.to}.csv`; a.click();
+}
+
+/* ---------- Kharidari: tomorrow's list + purchase entries ---------- */
+const SRC = { farm: "Apna khet", mandi: "Mandi", farmer: "Kisan se seedha", other: "Other" };
+function packKg(opt) { const m = String(opt || "").toLowerCase().match(/([\d.]+)\s*(kg|g)/); return m ? (m[2] === "kg" ? +m[1] : +m[1] / 1000) : null; }
+let BUY_DAY = null, PUR_R = rangeFor("month");
+async function buy(k) {
+  if (k) PUR_R = rangeFor(k);
+  if (!BUY_DAY) BUY_DAY = addDays(today(), new Date().getHours() < 21 ? 1 : 2);
+  const { data: list, error } = await sb.rpc("admin_buy_list", { p_day: BUY_DAY });
+  const sum = {}; (list || []).forEach(r => { const kg = packKg(r.opt); const s = sum[r.name] = sum[r.name] || { name: r.name, kg: 0, packs: [], orders: 0 }; if (kg != null) s.kg += kg * r.qty; s.packs.push(`${r.qty} × ${r.opt || "pack"}`); s.orders += r.orders; });
+  const rows = Object.values(sum);
+  let html = `<div class="panel"><div class="ph"><h3>📋 Kharidari list: ${dshort(BUY_DAY)} ki delivery</h3><span><input type="date" value="${BUY_DAY}" onchange="BUY_DAY=this.value;buy()"> <button class="btn s" onclick="window.print()">🖨 Print</button></span></div>
+    ${error ? errBox(error) : rows.length ? `<div class="tbl"><table><thead><tr><th>Sabzi / fal</th><th>Kul (approx)</th><th>Packs</th><th>Orders</th></tr></thead><tbody>${rows.map(r => `<tr><td class="b">${esc(r.name)}</td><td class="b">${r.kg ? (Math.round(r.kg * 100) / 100) + " kg" : "—"}</td><td>${esc(r.packs.join(", "))}</td><td>${r.orders}</td></tr>`).join("")}</tbody></table></div><p class="sub">Raat 9 baje tak ke saare chalu orders (cancelled chhod ke). 5–10% extra lena, kharab maal badalne ke liye.</p>` : `<p class="sub">Is din ke liye abhi koi order nahi.</p>`}</div>`;
+  if (ROLE !== "admin") return $("#body").innerHTML = html;
+  const { data: P, error: e2 } = await sb.from("fin_purchases").select("*").gte("day", PUR_R.from).lte("day", PUR_R.to).order("day", { ascending: false }).order("id", { ascending: false }).limit(500);
+  const tot = (P || []).reduce((a, r) => a + r.amount, 0);
+  if (!window.__PN) { const { data } = await sb.from("products").select("name_en").order("sort"); window.__PN = (data || []).map(x => x.name_en); }
+  const names = window.__PN;
+  html += `<div class="panel"><div class="ph"><h3>➕ Kharidari entry</h3></div>
+    <div class="frm"><label>Tareekh<input type="date" id="pDay" value="${today()}"></label>
+    <label>Sabzi / maal<input id="pItem" list="pItems" placeholder="Tamatar"></label><datalist id="pItems">${names.map(n => `<option value="${esc(n)}">`).join("")}<option value="Packaging (thaile)"></datalist>
+    <label>Kahan se<select id="pSrc">${Object.entries(SRC).map(([k, l]) => `<option value="${k}" ${k === "mandi" ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+    <label>Kisse / dukaan<input id="pSup" placeholder="Ramesh ji, Sikar mandi"></label>
+    <label>Kitna kg<input id="pQty" inputmode="decimal" placeholder="20"></label>
+    <label>Kul rakam ₹<input id="pAmt" inputmode="numeric" placeholder="600"></label>
+    <label class="w">Note<input id="pNote" placeholder="optional"></label>
+    <button class="btn p" onclick="savePurchase()">Save</button></div><p class="err" id="pMsg"></p></div>
+  <div class="panel"><div class="ph"><h3>Kharidari ka hisaab</h3><b class="tot">${fmt(tot)}</b></div>${rangePicker(PUR_R, "buy")}
+    ${e2 ? errBox(e2) : (P || []).length ? `<div class="tbl"><table><thead><tr><th>Date</th><th>Maal</th><th>Kahan se</th><th>Kg</th><th>Rate/kg</th><th>Rakam</th><th></th></tr></thead><tbody>${P.map(r => `<tr><td>${dshort(r.day)}</td><td class="b">${esc(r.item)}${r.note ? `<br><small class="sub">${esc(r.note)}</small>` : ""}</td><td>${SRC[r.source] || r.source}${r.supplier ? `<br><small class="sub">${esc(r.supplier)}</small>` : ""}</td><td>${r.qty_kg ?? "—"}</td><td>${r.qty_kg ? fmt(Math.round(r.amount / r.qty_kg)) : "—"}</td><td class="b">${fmt(r.amount)}</td><td><button class="btn s r" onclick="delRow('fin_purchases',${r.id},buy)">✕</button></td></tr>`).join("")}</tbody></table></div>` : `<p class="sub">Is samay mein koi kharidari entry nahi.</p>`}</div>`;
+  $("#body").innerHTML = html;
+}
+async function savePurchase() {
+  const item = $("#pItem").value.trim(), amount = num($("#pAmt").value), qty = $("#pQty").value.trim();
+  if (!item || !amount) return $("#pMsg").textContent = "Sabzi ka naam aur rakam daaliye";
+  const { error } = await sb.from("fin_purchases").insert({ day: $("#pDay").value || today(), item, source: $("#pSrc").value, supplier: $("#pSup").value.trim() || null, qty_kg: qty ? Number(qty) : null, amount, note: $("#pNote").value.trim() || null });
+  if (error) return $("#pMsg").textContent = error.message;
+  toast("Kharidari save ho gayi"); buy();
+}
+async function delRow(t, id, fn) { if (!confirm("Ye entry hata dein?")) return; const { error } = await sb.from(t).delete().eq("id", id); if (error) return alert(error.message); toast("Hata diya"); fn(); }
+
+/* ---------- Kharche ---------- */
+const EXP_CATS = ["Packaging", "Petrol / gaadi", "Kiraya", "Bijli / paani", "Marketing / ads", "Website / app", "Mandi bhada / tempo", "Repair", "Phone / internet", "Other"];
+let EXP_R = rangeFor("month");
+async function expenses(k) {
+  if (k) EXP_R = rangeFor(k);
+  const { data: E, error } = await sb.from("fin_expenses").select("*").gte("day", EXP_R.from).lte("day", EXP_R.to).order("day", { ascending: false }).order("id", { ascending: false }).limit(500);
+  if (error) return $("#body").innerHTML = errBox(error);
+  const tot = E.reduce((a, r) => a + r.amount, 0), cat = {}; E.forEach(r => cat[r.category] = (cat[r.category] || 0) + r.amount);
+  $("#body").innerHTML = `<div class="panel"><div class="ph"><h3>➕ Naya kharcha</h3></div>
+    <div class="frm"><label>Tareekh<input type="date" id="eDay" value="${today()}"></label>
+    <label>Category<input id="eCat" list="eCats" placeholder="Packaging"></label><datalist id="eCats">${EXP_CATS.map(c => `<option value="${c}">`).join("")}</datalist>
+    <label>Rakam ₹<input id="eAmt" inputmode="numeric" placeholder="500"></label>
+    <label>Kisko diya<input id="eTo" placeholder="Dukaan / insaan"></label>
+    <label class="w">Note<input id="eNote" placeholder="200 thaile, 2 rolls tape…"></label>
+    <button class="btn p" onclick="saveExpense()">Save</button></div><p class="err" id="eMsg"></p></div>
+  ${rangePicker(EXP_R, "expenses")}
+  <div class="grid2"><div class="panel"><div class="ph"><h3>Category ke hisaab se</h3></div>${donut(Object.entries(cat).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ k, v })), "kul kharche")}</div>
+  <div class="panel"><div class="ph"><h3>Saare kharche</h3><b class="tot">${fmt(tot)}</b></div>
+    ${E.length ? `<div class="tbl"><table><thead><tr><th>Date</th><th>Category</th><th>Kisko</th><th>Rakam</th><th></th></tr></thead><tbody>${E.map(r => `<tr><td>${dshort(r.day)}</td><td class="b">${esc(r.category)}${r.note ? `<br><small class="sub">${esc(r.note)}</small>` : ""}</td><td>${esc(r.paid_to || "—")}</td><td class="b">${fmt(r.amount)}</td><td><button class="btn s r" onclick="delRow('fin_expenses',${r.id},expenses)">✕</button></td></tr>`).join("")}</tbody></table></div>` : `<p class="sub">Is samay mein koi kharcha nahi.</p>`}</div></div>`;
+}
+async function saveExpense() {
+  const category = $("#eCat").value.trim(), amount = num($("#eAmt").value);
+  if (!category || !amount) return $("#eMsg").textContent = "Category aur rakam daaliye";
+  const { error } = await sb.from("fin_expenses").insert({ day: $("#eDay").value || today(), category, amount, paid_to: $("#eTo").value.trim() || null, note: $("#eNote").value.trim() || null });
+  if (error) return $("#eMsg").textContent = error.message;
+  toast("Kharcha save ho gaya"); expenses();
+}
+
+/* ---------- Team & salary ---------- */
+const KIND = { salary: "Salary", advance: "Advance", bonus: "Bonus", daily: "Dihadi" };
+async function team() {
+  const ms = monthStart();
+  const [{ data: S, error }, { data: PAY }] = await Promise.all([sb.from("fin_staff").select("*").order("active", { ascending: false }).order("name"), sb.from("fin_staff_pay").select("staff_id,amount,day").gte("day", ms)]);
+  if (error) return $("#body").innerHTML = errBox(error);
+  const paid = {}; (PAY || []).forEach(p => paid[p.staff_id] = (paid[p.staff_id] || 0) + p.amount);
+  const totMonth = Object.values(paid).reduce((a, b) => a + b, 0);
+  const due = S.filter(s => s.active && s.pay_type === "monthly").reduce((a, s) => a + Math.max(0, s.pay_rate - (paid[s.id] || 0)), 0);
+  $("#body").innerHTML = `<div class="kpis">${kpi("Team members", S.filter(s => s.active).length, "people")}${kpi("Is mahine diya", fmt(totMonth), "wallet")}${kpi("Is mahine baaki (monthly)", fmt(due), "clock", due ? "warnk" : "")}</div>
+  <div class="panel"><div class="ph"><h3>➕ Naya team member</h3></div>
+    <div class="frm"><label>Naam<input id="sName" placeholder="Ramesh"></label><label>Phone<input id="sPhone" inputmode="numeric" maxlength="10"></label>
+    <label>Kaam<input id="sRole" list="sRoles" placeholder="Delivery boy"></label><datalist id="sRoles"><option value="Delivery boy"><option value="Packing"><option value="Mandi kharidari"><option value="Manager"><option value="Khet"></datalist>
+    <label>Payment<select id="sType"><option value="monthly">Mahine ki salary</option><option value="daily">Roz ki dihadi</option></select></label>
+    <label>Rakam ₹<input id="sRate" inputmode="numeric" placeholder="8000"></label><label>Joining<input type="date" id="sJoin" value="${today()}"></label>
+    <button class="btn p" onclick="saveStaff()">Jodo</button></div><p class="err" id="sMsg"></p></div>
+  <div class="staff">${S.length ? S.map(s => { const p = paid[s.id] || 0, bal = s.pay_type === "monthly" ? s.pay_rate - p : null; return `<div class="sc${s.active ? "" : " off"}"><div class="sc-h"><span class="av">${esc((s.name || "?")[0].toUpperCase())}</span><div><b>${esc(s.name)}</b><small>${esc(s.role || "—")}${s.phone ? " · " + esc(s.phone) : ""}</small></div>${s.active ? "" : `<span class="badge n">Band</span>`}</div>
+      <div class="sc-n"><div><small>${s.pay_type === "monthly" ? "Salary / mahina" : "Dihadi / din"}</small><b>${fmt(s.pay_rate)}</b></div><div><small>Is mahine diya</small><b>${fmt(p)}</b></div>${bal != null ? `<div class="${bal > 0 ? "r" : "g"}"><small>${bal > 0 ? "Baaki" : "Poora"}</small><b>${fmt(Math.abs(bal))}</b></div>` : ""}</div>
+      <div class="row acts"><button class="btn s p" onclick="payStaff(${s.id})">💸 Paisa do</button><button class="btn s" onclick="staffHist(${s.id})">Hisaab</button><button class="btn s" onclick="toggleStaff(${s.id},${!s.active})">${s.active ? "Band karo" : "Chalu karo"}</button></div></div>`; }).join("") : `<p class="sub">Abhi koi team member nahi. Upar se jodiye.</p>`}</div>`;
+  window.__STAFF = S;
+}
+async function saveStaff() {
+  const name = $("#sName").value.trim(); if (!name) return $("#sMsg").textContent = "Naam daaliye";
+  const { error } = await sb.from("fin_staff").insert({ name, phone: $("#sPhone").value.replace(/\D/g, "").slice(-10) || null, role: $("#sRole").value.trim() || null, pay_type: $("#sType").value, pay_rate: num($("#sRate").value), joined: $("#sJoin").value || null });
+  if (error) return $("#sMsg").textContent = error.message; toast("Team member jud gaya"); team();
+}
+async function toggleStaff(id, on) { const { error } = await sb.from("fin_staff").update({ active: on }).eq("id", id); if (error) return alert(error.message); team(); }
+function payStaff(id) {
+  const s = (window.__STAFF || []).find(x => x.id === id); if (!s) return;
+  $("#paneIn").innerHTML = `<div class="row"><h2>💸 ${esc(s.name)} ko paisa</h2><button class="btn s" onclick="$('#pane').classList.remove('open')">✕ Band karo</button></div>
+    <div class="frm one"><label>Tareekh<input type="date" id="yDay" value="${today()}"></label>
+    <label>Kis cheez ka<select id="yKind">${Object.entries(KIND).map(([k, l]) => `<option value="${k}" ${(s.pay_type === "daily" ? "daily" : "salary") === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+    <label>Rakam ₹<input id="yAmt" inputmode="numeric" value="${s.pay_type === "monthly" ? s.pay_rate : s.pay_rate}"></label>
+    <label>Kis mahine ka<input type="month" id="yMon" value="${today().slice(0, 7)}"></label>
+    <label>Note<input id="yNote" placeholder="Cash / UPI"></label>
+    <button class="btn p" onclick="savePay(${id})">Save</button></div><p class="err" id="yMsg"></p>`;
+  $("#pane").classList.add("open");
+}
+async function savePay(id) {
+  const amount = num($("#yAmt").value); if (!amount) return $("#yMsg").textContent = "Rakam daaliye";
+  const { error } = await sb.from("fin_staff_pay").insert({ staff_id: id, day: $("#yDay").value || today(), kind: $("#yKind").value, amount, for_month: $("#yMon").value || null, note: $("#yNote").value.trim() || null });
+  if (error) return $("#yMsg").textContent = error.message;
+  $("#pane").classList.remove("open"); toast("Payment save ho gaya"); team();
+}
+async function staffHist(id) {
+  const s = (window.__STAFF || []).find(x => x.id === id);
+  const { data } = await sb.from("fin_staff_pay").select("*").eq("staff_id", id).order("day", { ascending: false }).limit(300);
+  const tot = (data || []).reduce((a, r) => a + r.amount, 0);
+  $("#paneIn").innerHTML = `<div class="row"><h2>${esc(s ? s.name : "")} — hisaab</h2><button class="btn s" onclick="$('#pane').classList.remove('open')">✕ Band karo</button></div><p class="sub">Ab tak kul diya: <b>${fmt(tot)}</b></p>
+    ${(data || []).length ? `<div class="tbl"><table><thead><tr><th>Date</th><th>Kya</th><th>Mahina</th><th>Rakam</th><th></th></tr></thead><tbody>${data.map(r => `<tr><td>${dshort(r.day)}</td><td>${KIND[r.kind] || r.kind}${r.note ? `<br><small class="sub">${esc(r.note)}</small>` : ""}</td><td>${esc(r.for_month || "—")}</td><td class="b">${fmt(r.amount)}</td><td><button class="btn s r" onclick="delRow('fin_staff_pay',${r.id},()=>staffHist(${id}))">✕</button></td></tr>`).join("")}</tbody></table></div>` : `<p class="sub">Abhi koi payment nahi.</p>`}`;
+  $("#pane").classList.add("open");
+}
+
+/* ---------- Investment ---------- */
+async function invest() {
+  const [{ data: I, error }, { data: f }] = await Promise.all([sb.from("fin_investments").select("*").order("day", { ascending: false }), sb.rpc("admin_finance", { p_from: "2026-01-01", p_to: today() })]);
+  if (error) return $("#body").innerHTML = errBox(error);
+  const inv = (I || []).reduce((a, r) => a + r.amount, 0), net = (f?.sales_all || 0) - (f?.costs_all || 0), rec = inv ? Math.round(net * 100 / inv) : 0;
+  $("#body").innerHTML = `<div class="kpis">${kpi("Kul invest kiya", fmt(inv), "bank")}${kpi("Kul bikri", fmt(f?.sales_all), "chart")}${kpi("Kul kharcha", fmt(f?.costs_all), "expense")}${kpi(net >= 0 ? "Kul munafa (return)" : "Abhi tak nuksaan", fmt(Math.abs(net)), net >= 0 ? "purse" : "warn", net >= 0 ? "good" : "bad")}</div>
+  ${inv ? `<div class="panel"><div class="ph"><h3>Lagaya paisa kitna wapas aaya</h3><b class="tot">${rec}%</b></div><div class="prog big"><i style="width:${Math.max(0, Math.min(100, rec))}%"></i></div><p class="sub">${net >= inv ? "Poora paisa wapas aa gaya, ab sab munafa hai 🎉" : `Abhi ${fmt(Math.max(0, inv - net))} aur wapas aana baaki hai.`}</p></div>` : ""}
+  <div class="panel"><div class="ph"><h3>➕ Investment entry</h3></div><div class="frm"><label>Tareekh<input type="date" id="iDay" value="${today()}"></label><label>Rakam ₹<input id="iAmt" inputmode="numeric" placeholder="25000"></label><label class="w">Kis cheez ke liye<input id="iNote" placeholder="Crates, weighing machine, shuru ka maal…"></label><button class="btn p" onclick="saveInvest()">Save</button></div><p class="err" id="iMsg"></p></div>
+  <div class="panel"><div class="ph"><h3>Saari investment</h3></div>${(I || []).length ? `<div class="tbl"><table><thead><tr><th>Date</th><th>Kis liye</th><th>Rakam</th><th></th></tr></thead><tbody>${I.map(r => `<tr><td>${dshort(r.day)}</td><td>${esc(r.note || "—")}</td><td class="b">${fmt(r.amount)}</td><td><button class="btn s r" onclick="delRow('fin_investments',${r.id},invest)">✕</button></td></tr>`).join("")}</tbody></table></div>` : `<p class="sub">Abhi koi entry nahi.</p>`}</div>
+  <p class="sub">Return = shuru se ab tak ki bikri − (kharidari + kharche + salary). Investment ko kharche mein nahi gina jaata.</p>`;
+}
+async function saveInvest() {
+  const amount = num($("#iAmt").value); if (!amount) return $("#iMsg").textContent = "Rakam daaliye";
+  const { error } = await sb.from("fin_investments").insert({ day: $("#iDay").value || today(), amount, note: $("#iNote").value.trim() || null });
+  if (error) return $("#iMsg").textContent = error.message; toast("Investment save ho gayi"); invest();
+}
+
+/* ---------- Managers ---------- */
+async function managers() {
+  const { data, error } = await sb.rpc("admin_managers"); if (error) return $("#body").innerHTML = errBox(error);
+  $("#body").innerHTML = `<div class="panel"><div class="ph"><h3>➕ Manager jodo</h3></div><p class="sub">Manager apne Gmail se <b>isi admin panel</b> par login karega. Use sirf <b>Orders</b> aur <b>Kharidari list</b> dikhegi. Hisaab, salary, kharche, customers ki details nahi.</p>
+    <div class="frm"><label>Naam<input id="mName" placeholder="Suresh"></label><label class="w">Gmail<input id="mEmail" type="email" placeholder="manager@gmail.com"></label><button class="btn p" onclick="saveMgr()">Jodo</button></div><p class="err" id="mMsg"></p></div>
+  <div class="panel"><div class="ph"><h3>Managers</h3></div>${(data || []).length ? data.map(m => `<div class="row mrow"><span><b>${esc(m.name)}</b> <span class="sub">${esc(m.email)}</span> ${m.active ? `<span class="badge">Chalu</span>` : `<span class="badge n">Band</span>`}</span><span><button class="btn s" onclick="saveMgr('${esc(m.email)}','${esc(m.name).replace(/'/g, "\\'")}',${!m.active})">${m.active ? "Band karo" : "Chalu karo"}</button> <button class="btn s r" onclick="delMgr('${esc(m.email)}')">Hatao</button></span></div>`).join("") : `<p class="sub">Abhi koi manager nahi.</p>`}</div>`;
+}
+async function saveMgr(em, nm, act) {
+  const email = em || $("#mEmail").value.trim().toLowerCase(), name = nm || $("#mName").value.trim();
+  if (!em && (!name || !email)) return $("#mMsg").textContent = "Naam aur Gmail daaliye";
+  const { error } = await sb.rpc("admin_save_manager", { p_email: email, p_name: name, p_active: act === undefined ? true : act });
+  if (error) return em ? alert(error.message) : ($("#mMsg").textContent = error.message === "BAD_EMAIL" ? "Sahi email daaliye" : error.message);
+  toast("Save ho gaya"); managers();
+}
+async function delMgr(em) { if (!confirm(em + " ko hata dein?")) return; const { error } = await sb.rpc("admin_delete_manager", { p_email: em }); if (error) return alert(error.message); managers(); }
+
 sb.auth.onAuthStateChange((e) => { if (e === "SIGNED_IN") setTimeout(start, 0); });
 start();
 </script>

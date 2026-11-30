@@ -10,7 +10,7 @@ window.CONFIG = {
   freeFirstOrders: 2,                 // pehle 2 order ki delivery free (offer)
   freeDeliveryAbove: 299,             // uske baad ₹299+ par delivery free
   deliveryCharge: 30,                 // ₹299 se kam par (jab tak doori wala charge set nahi hota)
-  morningCutoffHour: 9,                // 9 AM tak order = aaj subah 7–12 delivery, uske baad kal subah
+  orderCutoffHour: 21,                 // raat 9 baje tak order = kal subah delivery (customer 1-ghante ka slot chunta hai), uske baad parso
   deliveryHours: "7 AM – 12 PM",
   mapLink: "https://www.google.com/maps/search/?api=1&query=Piprali%2C+Sikar%2C+Rajasthan",
   instagram: "",                       // Instagram profile link, e.g. "https://www.instagram.com/annadata_handle" (khaali = card nahi dikhega)
@@ -105,8 +105,8 @@ window.TIMELINE = [
 window.FAQ = [
   {en:["Which areas of Sikar do you deliver to?","All of Sikar city. There is no minimum order. Your first 2 deliveries are free. After that, delivery is free on orders of ₹299 or more; smaller orders have a small delivery charge, shown before you pay."],
    hi:["सीकर में कहाँ-कहाँ डिलीवरी है?","पूरे सीकर शहर में। कोई न्यूनतम ऑर्डर नहीं। पहली 2 डिलीवरी फ्री। उसके बाद ₹299 या उससे ज़्यादा के ऑर्डर पर डिलीवरी फ्री; छोटे ऑर्डर पर थोड़ा डिलीवरी चार्ज लगता है, जो पेमेंट से पहले दिखता है।"]},
-  {en:["When will my order arrive?","We deliver once a day, in the morning between 7 AM and 12 PM. Order by 9 AM for the same morning; orders after 9 AM come the next morning."],
-   hi:["ऑर्डर कब आएगा?","हम रोज़ सुबह 7 से 12 बजे के बीच डिलीवरी करते हैं। सुबह 9 बजे तक का ऑर्डर उसी सुबह आएगा; 9 बजे के बाद का ऑर्डर अगली सुबह।"]},
+  {en:["When will my order arrive?","We harvest only what is ordered, so orders placed by 9 PM are picked early next morning and delivered between 7 AM and 12 PM. At checkout you choose a one-hour window (7–8, 8–9, 9–10, 10–11 or 11–12). Orders after 9 PM are delivered the morning after."],
+   hi:["ऑर्डर कब आएगा?","हम उतना ही तोड़ते हैं जितना ऑर्डर आता है। रात 9 बजे तक का ऑर्डर अगली सुबह तोड़कर 7 से 12 बजे के बीच पहुँचाया जाता है। चेकआउट पर आप एक घंटे का समय चुन सकते हैं (7–8, 8–9, 9–10, 10–11 या 11–12)। रात 9 बजे के बाद का ऑर्डर उसके अगले दिन सुबह आएगा।"]},
   {en:["Are the vegetables grown without chemical sprays?","Yes. Vegetables from our own farm are grown without chemical sprays, using Sitaram ji's own homemade liquid khaad. Items we source from local farmers are marked separately, without the 'Our farm' badge."],
    hi:["क्या सब्ज़ियाँ बिना केमिकल स्प्रे के उगती हैं?","हाँ। अपने खेत की सब्ज़ियाँ बिना केमिकल स्प्रे के, सीताराम जी की घर की बनी लिक्विड खाद से उगती हैं। स्थानीय किसानों से ली गई सब्ज़ियों पर 'अपना खेत' का बैज नहीं होता।"]},
   {en:["How can I pay?","Pay on delivery (cash or UPI to the delivery person), or pay online on the website with UPI, card or net banking. Reward credit in your account is applied automatically."],
@@ -117,6 +117,12 @@ window.FAQ = [
 
 window.T = {
  en:{
+  slotAnyS:"Most flexible",
+  slotAny:"Any time 7–12",
+  slotLate:"Orders after 9 PM go to the next harvest.",
+  slotWhy:"Order by 9 PM, picked fresh at dawn for you.",
+  slotDay:"Delivery on {d}",
+  nextLater:"{d}, 7 AM–12 PM",
   delAdmin:"Admin accounts cannot be deleted from here.",
   delOpen:"You have an order on the way. Delete after it is delivered.",
   delWallet:"Your wallet still has money. Please ask for a refund first (Need help).",
@@ -234,7 +240,7 @@ window.T = {
   b1b:"One morning slot", b1:"7 AM – 12 PM, every day", b2b:"Free delivery", b2:"First 2 orders, then on ₹299+", b3b:"Fresh every morning", b3:"From our farm & local farmers", b4b:"Pay your way", b4:"Cash, UPI or online",
   shopTitle:"Today's harvest", shopSub:"Rates are updated every morning.",
   sortRel:"Sort: Relevance", sortLow:"Price: low to high", sortHigh:"Price: high to low", sortOff:"Biggest discount",
-  noteFarm:"<b>Fresh every morning</b> from our farm and local farmers. Order by 9 AM for today’s 7 AM–12 PM delivery.",
+  noteFarm:"<b>Fresh every morning</b> from our farm and local farmers. Order by 9 PM, we pick it at dawn and deliver next morning in the hour you choose.",
   ourFarm:"Our farm", off:"OFF", add:"ADD", options:"options", soldOut:"Sold out", noResults:"No vegetables match your search.", items:"items", item:"item",
   slotToday:"Today 7 AM–12 PM", slotMorning:"Tomorrow 7 AM–12 PM", slotTomEve:"Tomorrow 6–8 PM",
   nextToday:"Today, 7 AM–12 PM", nextTomorrow:"Tomorrow, 7 AM–12 PM",
@@ -249,7 +255,7 @@ window.T = {
   billDetails:"Bill details", itemsTotal:"Items total", deliveryFee:"Delivery fee", free:"FREE", grandTotal:"Grand total", youSave:"You save",
   pinTitle:"📍 Delivery location (for the rider)", pinUse:"📍 Use my current location", pinPick:"Choose on map", pinWhy:"Helps our delivery partner reach your door without calling.", pinTap:"Tap the map or drag the pin to your home.", pinHelp:"Pin set ✓ Drag it to your exact door if needed.", pinGetting:"Finding your location…", pinDenied:"Location not allowed. Tap the map to place your home pin.", pinNeed:"Please set your delivery location on the map.", outArea:"Sorry, this location is outside our delivery area for now.", distKm:"{n} km from {s}", trackLive:"📍 Track live", trackTitle:"Order #{n}", trackWait:"Waiting for the delivery partner to start…", trackOn:"{n} is on the way", trackRider:"Delivery partner", trackAway:"{n} km away", trackUpd:"Updated {s}", errNet:"Could not load. Check your internet.", freeFirst:"🎉 FREE delivery on your first {n} orders.", freeFirst1:"🎉 FREE delivery on this order (welcome offer).", freeHint:"Add ₹{n} more for FREE delivery.", freeOk:"You get FREE delivery.",
   kitLine:"", proceed:"Proceed to checkout", loginToOrder:"Log in to place order", orWhatsApp:"Order on WhatsApp instead",
-  deliverTo:"Delivery details", name:"Full name", phone:"Mobile number", address:"House no., street, area", landmark:"Landmark (optional)", slot:"Delivery slot", pay:"Payment",
+  deliverTo:"Delivery details", name:"Full name", phone:"Mobile number", address:"House no., street, area", landmark:"Landmark (optional)", slot:"Delivery time", pay:"Payment",
   payCod:"Pay on delivery", payCodS:"Cash or UPI to the delivery person", payWallet:"Annadata Wallet", payWalletS:"Balance: ₹{n}", payWalletLow:"Balance ₹{n}, not enough for this order", payUpi:"Pay now with UPI", payUpiS:"PhonePe, GPay, Paytm or any UPI app",
   payOnline:"Pay online now", payOnlineTag:"Instant confirm", payOnlineS:"UPI, Debit/Credit card, Net banking", payCards:"Cards", payNetbank:"Net banking",
   payAndPlace:"Pay ₹{n} & place order", payRzpSecure:"Secure payment by Razorpay", payPendingTitle:"Complete your payment", payPendingSub:"Your order is saved. Pay now to confirm it.",
@@ -292,6 +298,12 @@ window.T = {
   added:"Added to cart", removed:"Removed", installed:"App installed"
  },
  hi:{
+  slotAnyS:"सबसे आसान",
+  slotAny:"7–12 कभी भी",
+  slotLate:"रात 9 बजे के बाद का ऑर्डर अगली तोड़ाई में जाएगा।",
+  slotWhy:"रात 9 बजे तक ऑर्डर, सुबह आपके लिए ताज़ा तोड़ा जाएगा।",
+  slotDay:"{d} को डिलीवरी",
+  nextLater:"{d}, सुबह 7–12 डिलीवरी",
   delAdmin:"एडमिन अकाउंट यहाँ से नहीं हटता।",
   delOpen:"आपका एक ऑर्डर रास्ते में है। डिलीवरी के बाद हटाएँ।",
   delWallet:"वॉलेट में अभी पैसे हैं। पहले रिफ़ंड माँगें (मदद चाहिए)।",
@@ -409,7 +421,7 @@ window.T = {
   b1b:"सुबह का एक स्लॉट", b1:"रोज़ सुबह 7 से 12 बजे", b2b:"फ्री डिलीवरी", b2:"पहले 2 ऑर्डर, फिर ₹299+ पर", b3b:"हर सुबह ताज़ा", b3:"अपने और किसानों के खेत से", b4b:"जैसे चाहें पेमेंट", b4:"कैश, UPI या ऑनलाइन",
   shopTitle:"आज की ताज़ी सब्ज़ी", shopSub:"भाव रोज़ सुबह अपडेट होते हैं।",
   sortRel:"क्रम: सामान्य", sortLow:"दाम: कम से ज़्यादा", sortHigh:"दाम: ज़्यादा से कम", sortOff:"सबसे ज़्यादा छूट",
-  noteFarm:"<b>हर सुबह ताज़ा</b>, अपने और किसानों के खेत से। सुबह 9 बजे तक ऑर्डर करें, आज 7–12 बजे डिलीवरी।",
+  noteFarm:"<b>हर सुबह ताज़ा</b>, अपने और किसानों के खेत से। रात 9 बजे तक ऑर्डर करें, सुबह तोड़कर आपके चुने हुए घंटे में डिलीवरी।",
   ourFarm:"अपना खेत", off:"छूट", add:"जोड़ें", options:"विकल्प", soldOut:"खत्म", noResults:"आपकी खोज से कोई सब्ज़ी नहीं मिली।", items:"आइटम", item:"आइटम",
   slotToday:"आज सुबह 7–12", slotMorning:"कल सुबह 7–12", slotTomEve:"कल शाम 6–8",
   nextToday:"आज सुबह 7–12 डिलीवरी", nextTomorrow:"कल सुबह 7–12 डिलीवरी",
@@ -424,7 +436,7 @@ window.T = {
   billDetails:"बिल", itemsTotal:"सामान का कुल", deliveryFee:"डिलीवरी चार्ज", free:"फ्री", grandTotal:"कुल रकम", youSave:"आपकी बचत",
   pinTitle:"📍 डिलीवरी लोकेशन (डिलीवरी वाले के लिए)", pinUse:"📍 मेरी अभी की लोकेशन लें", pinPick:"मैप पर चुनें", pinWhy:"इससे डिलीवरी वाला बिना कॉल किए आपके दरवाज़े तक पहुँचेगा।", pinTap:"मैप पर टैप करें या पिन खिसकाकर अपने घर पर रखें।", pinHelp:"पिन लग गया ✓ ज़रूरत हो तो पिन खिसकाकर ठीक दरवाज़े पर रखें।", pinGetting:"आपकी लोकेशन ढूँढ रहे हैं…", pinDenied:"लोकेशन की अनुमति नहीं मिली। मैप पर टैप करके घर का पिन लगाएँ।", pinNeed:"कृपया मैप पर डिलीवरी लोकेशन लगाएँ।", outArea:"माफ़ करें, यह जगह अभी हमारे डिलीवरी एरिया से बाहर है।", distKm:"{s} से {n} किमी", trackLive:"📍 लाइव देखें", trackTitle:"ऑर्डर #{n}", trackWait:"डिलीवरी वाले के निकलने का इंतज़ार…", trackOn:"{n} रास्ते में हैं", trackRider:"डिलीवरी वाले", trackAway:"{n} किमी दूर", trackUpd:"{s} पर अपडेट", errNet:"लोड नहीं हुआ। इंटरनेट देखें।", freeFirst:"🎉 पहले {n} ऑर्डर पर डिलीवरी फ्री।", freeFirst1:"🎉 इस ऑर्डर पर डिलीवरी फ्री (वेलकम ऑफर)।", freeHint:"फ्री डिलीवरी के लिए ₹{n} और जोड़ें।", freeOk:"आपको फ्री डिलीवरी मिल रही है।",
   kitLine:"", proceed:"चेकआउट करें", loginToOrder:"ऑर्डर के लिए लॉग इन करें", orWhatsApp:"या WhatsApp पर ऑर्डर करें",
-  deliverTo:"डिलीवरी की जानकारी", name:"पूरा नाम", phone:"मोबाइल नंबर", address:"मकान नं., गली, मोहल्ला", landmark:"पास की पहचान (वैकल्पिक)", slot:"डिलीवरी स्लॉट", pay:"पेमेंट",
+  deliverTo:"डिलीवरी की जानकारी", name:"पूरा नाम", phone:"मोबाइल नंबर", address:"मकान नं., गली, मोहल्ला", landmark:"पास की पहचान (वैकल्पिक)", slot:"डिलीवरी का समय", pay:"पेमेंट",
   payCod:"डिलीवरी पर पेमेंट", payCodS:"डिलीवरी वाले को कैश या UPI", payWallet:"अन्नदाता वॉलेट", payWalletS:"बैलेंस: ₹{n}", payWalletLow:"बैलेंस ₹{n}, इस ऑर्डर के लिए कम है", payUpi:"अभी UPI से पेमेंट", payUpiS:"PhonePe, GPay, Paytm या कोई भी UPI ऐप",
   payOnline:"अभी ऑनलाइन पेमेंट", payOnlineTag:"तुरंत कन्फर्म", payOnlineS:"UPI, डेबिट/क्रेडिट कार्ड, नेट बैंकिंग", payCards:"कार्ड", payNetbank:"नेट बैंकिंग",
   payAndPlace:"₹{n} दें और ऑर्डर करें", payRzpSecure:"Razorpay से सुरक्षित पेमेंट", payPendingTitle:"पेमेंट पूरा करें", payPendingSub:"आपका ऑर्डर सेव है। कन्फर्म करने के लिए अभी पेमेंट करें।",

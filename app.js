@@ -94,7 +94,7 @@ function applyLang() {
   $$("[data-t-html]").forEach(el => { el.innerHTML = t(el.dataset.tHtml); });
   $$("[data-ph]").forEach(el => { el.placeholder = t(el.dataset.ph); });
   $$(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === S.lang)));
-  $("#nextSlot").textContent = new Date().getHours() < (C.morningCutoffHour ?? 9) ? t("nextToday") : t("nextTomorrow");
+  $("#nextSlot").textContent = slotShort();
   renderFaq(); renderCats(); renderGrid(); renderCartUI(); renderHarvest(); renderSocial(); renderHomeTop(); renderAddrHdr(); updateWalletChip();
   if ($("#addrSheet").classList.contains("open")) openAddr(S.adMode || "list", S.adEdit);
   if ($("#offerSheet").classList.contains("open")) openOfferInfo();
@@ -219,15 +219,18 @@ function renderSocial() {
 }
 
 /* ---------------- slots ---------------- */
-function slotOptions() {
-  const now = new Date(), d = n => { const x = new Date(now); x.setDate(x.getDate() + n); return x.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }); };
-  const list = [];
-  const hrs = C.deliveryHours || "7 AM – 12 PM";
-  if (now.getHours() < (C.morningCutoffHour ?? 9)) list.push({ v: `${d(0)}, ${hrs}`, l: t("slotToday") });
-  list.push({ v: `${d(1)}, ${hrs}`, l: t("slotMorning") });
-  return list;
+// Harvest-on-order: orders until 9 PM -> picked at dawn, delivered next morning 7–12 in the hour the customer picks.
+const SLOT_HOURS = [["7–8 AM", 7], ["8–9 AM", 8], ["9–10 AM", 9], ["10–11 AM", 10], ["11 AM–12 PM", 11]];
+function deliveryDay() {
+  const now = new Date(), add = now.getHours() < (C.orderCutoffHour ?? 21) ? 1 : 2;
+  const x = new Date(now); x.setDate(x.getDate() + add);
+  return { add, label: x.toLocaleDateString(S.lang === "hi" ? "hi-IN" : "en-IN", { weekday: "short", day: "numeric", month: "short" }), v: x.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }) };
 }
-const slotShort = () => slotOptions()[0].l;
+function slotOptions() {
+  const d = deliveryDay();
+  return [{ v: `${d.v}, 7 AM–12 PM`, l: t("slotAny"), s: t("slotAnyS") }].concat(SLOT_HOURS.map(([h]) => ({ v: `${d.v}, ${h}`, l: h, s: "" })));
+}
+const slotShort = () => { const d = deliveryDay(); return d.add === 1 ? t("nextTomorrow") : t("nextLater", { d: d.label }); };
 
 /* ---------------- cart ---------------- */
 function saveCart() { store.set("af_cart", S.cart); }
@@ -371,7 +374,8 @@ function renderDrawer() {
         <div class="pinbtns"><button type="button" class="btn btn-w" id="pinUse">${t("pinUse")}</button><button type="button" class="linkbtn" id="pinPick">${t("pinPick")}</button></div>
         <div id="pinMap" class="pinmap" hidden></div><small id="pinMsg">${S.pin ? t("pinHelp") : t("pinWhy")}</small><span class="err" id="pinErr"></span></div>
     </div>
-    <div class="box"><h5>${t("slot")}</h5><div class="opts">${slots.map((s, i) => `<label class="opt"><input type="radio" name="slot" value="${esc(s.v)}" ${i === 0 ? "checked" : ""}><span><b>${esc(s.l)}</b><small>${esc(s.v)}</small></span></label>`).join("")}</div></div>
+    <div class="box"><h5>${t("slot")}</h5><p class="slot-day">🌅 <b>${esc(t("slotDay", { d: deliveryDay().label }))}</b><small>${t("slotWhy")}${deliveryDay().add === 2 ? " " + t("slotLate") : ""}</small></p>
+      <div class="slot-grid">${slots.map((s, i) => `<label class="slot-chip${i === 0 ? " any" : ""}"><input type="radio" name="slot" value="${esc(s.v)}" ${(saved.slotH ? saved.slotH === s.l : i === 0) ? "checked" : ""}><span><b>${esc(s.l)}</b>${s.s ? `<small>${esc(s.s)}</small>` : ""}</span></label>`).join("")}</div></div>
     ${rwBox}<div class="box" id="payBox" ${dd.due <= 0 ? "hidden" : ""}><h5>${t("pay")}</h5><div class="opts">${payOpts.join("")}</div></div>
     ${bill}</form>`;
   foot.innerHTML = `<button class="btn btn-g btn-block" type="button" id="placeBtn">${placeLabel(tt.total)}</button><p class="msg err" id="placeErr" hidden></p>${C.razorpay ? `<p class="rzpnote" id="rzpNote">🔒 ${t("payRzpSecure")}</p>` : ""}`;
@@ -477,7 +481,8 @@ async function placeOrder() {
   const name = $("#cName").value.trim(), phone = $("#cPhone").value.replace(/\D/g, "").slice(-10), address = $("#cAddr").value.trim(), landmark = $("#cLand").value.trim();
   setErr("fName", name ? "" : t("errName")); setErr("fPhone", /^[6-9]\d{9}$/.test(phone) ? "" : t("errPhone")); setErr("fAddr", address ? "" : t("errAddr"));
   if (!name || !/^[6-9]\d{9}$/.test(phone) || !address) { $("#coForm .bad input, #coForm .bad textarea")?.focus(); return; }
-  store.set("af_checkout", { name, phone, address, landmark });
+  const slotH = (slotOptions().find(o => o.v === ($("input[name=slot]:checked") || {}).value) || {}).l || "";
+  store.set("af_checkout", { name, phone, address, landmark, slotH });
   rememberAddr({ name, phone, address, landmark });
   if (!S.session) { S.afterLogin = "checkout"; return openLogin(); }
   if (!S.pin) { $("#pinErr").textContent = t("pinNeed"); $("#pinBox").scrollIntoView({ behavior: "smooth", block: "center" }); return; }

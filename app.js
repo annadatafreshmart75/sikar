@@ -852,6 +852,7 @@ function memberHTML() {
 }
 function topAmt() { return Math.round(Number(($("#tpAmt")?.value || "").replace(/\D/g, ""))) || 0; }
 let topping = false;
+document.addEventListener("input", e => { if (e.target && e.target.id === "tpAmt") { e.target.value = e.target.value.replace(/\D/g, ""); S.topAmt = e.target.value; } });
 async function startTopup() {
   const amt = topAmt();
   if (amt < 100) return setErr("fTop", t("tpMin"));

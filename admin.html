@@ -76,11 +76,6 @@ async function start() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return loginView();
   $("#who").innerHTML = `<small>${esc(session.user.email || "")}</small> <button class="btn s" onclick="logout()">Logout</button>`;
-  const { data: prof } = await sb.from("profiles").select("is_admin").eq("id", session.user.id).maybeSingle();
-  if (prof && prof.is_admin) {
-    const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (!aal || aal.currentLevel !== "aal2") return mfaView();
-  }
   const { data: isAdmin, error } = await sb.rpc("is_admin");
   if (error || !isAdmin) { app.innerHTML = `<div class="card login"><p class="err">Ye account admin nahi hai.</p><p class="sub">${esc(session.user.email || "")} se login hua hai. Admin email se login karein.</p><button class="btn" onclick="logout()">Dusre email se login</button></div>`; return; }
   render();

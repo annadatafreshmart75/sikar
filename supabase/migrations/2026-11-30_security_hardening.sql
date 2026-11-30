@@ -17,3 +17,9 @@ grant select on public.orders, public.wallet_txns, public.wallet_topups, public.
                 public.complaints, public.scratch_cards, public.prize_credits, public.prize_uses,
                 public.job_applications to authenticated;
 alter default privileges in schema public revoke all on tables from anon, authenticated;
+
+-- 30 Nov 2026 (later): owner asked to remove the authenticator-app 2-step; admin = Gmail login only again.
+create or replace function public.is_admin()
+returns boolean language sql stable security definer set search_path to '' as $$
+  select coalesce((select is_admin from public.profiles where id = auth.uid()), false)
+$$;

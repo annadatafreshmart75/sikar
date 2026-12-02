@@ -1113,3 +1113,26 @@ body.has-cart .ckbar{bottom:92px}
 .fb-h{font-size:19px;margin:16px 0 10px;display:flex;justify-content:space-between;align-items:center}
 .fb-items{grid-template-columns:repeat(2,minmax(0,1fr))!important;min-height:0;border-radius:16px;overflow:hidden;border:1px solid var(--line-2)}
 @media(min-width:520px){.fb-items{grid-template-columns:repeat(3,1fr)!important}}
+/* out of stock + notify me (2 Dec 2026) */
+.pc.oos .pim img{filter:grayscale(.55);opacity:.5}
+.pc.oos h4,.pc.oos .q,.pc.oos .pf>span{opacity:.6}
+.oosb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(60,60,60,.78);color:#fff;font:700 12px/1 Mukta;padding:6px 9px;border-radius:6px;white-space:nowrap;pointer-events:none}
+.nfb{min-width:76px;min-height:36px;padding:3px 8px;border:1.5px solid var(--gold-d);color:var(--gold-d);background:var(--gold-soft);border-radius:9px;font-weight:800;font-size:12.5px;line-height:1.1}
+.nfb:active{transform:scale(.96)}
+.nfb.on{background:var(--gold-d);color:#fff;cursor:default}
+.nfb.big{min-width:200px;min-height:52px;font-size:16px}
+.oos-note{background:var(--gold-soft);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--ink-2)}
+/* delivery area + store pickup */
+.area{margin-top:10px;border-radius:12px;padding:12px;font-size:14px;display:flex;flex-direction:column;gap:6px}
+.area small{color:var(--ink-2);line-height:1.35}
+p.area.ok{background:var(--leaf-soft);color:var(--forest);font-weight:700;padding:8px 12px}
+.area.no{background:#fdeceb;border:1px solid #f4c7c3}
+.area.no b{color:#8c2a1e}
+.area.pk{background:var(--leaf-soft);border:1px solid #c5e3bd}
+.area .btn{align-self:flex-start;min-height:40px;padding:6px 16px;font-size:14px}
+.area-sent{color:var(--forest);font-weight:700}
+.opt.st a{font-size:13px;color:var(--forest);text-decoration:underline;margin-top:2px;display:inline-block}
+.stores{margin-top:8px;display:flex;flex-direction:column;gap:8px}
+.pickok{background:var(--leaf-soft);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:14px}
+#adArea{margin:0 0 6px}
+.eta.eta-x{visibility:hidden}

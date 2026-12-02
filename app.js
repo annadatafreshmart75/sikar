@@ -21,7 +21,7 @@ const ss = {
 const S = {
   lang: store.get("af_lang", "en") === "hi" ? "hi" : "en",
   cart: store.get("af_cart", {}),            // { "id|optKey": qty }
-  products: store.get("af_products", null) || window.PRODUCTS,
+  products: (store.get("af_products", null) || window.PRODUCTS || []).map(normProd), notify: new Set(),
   cat: "all", q: "", sort: "rel",
   loaded: false,
   session: null, profile: null, profileErr: false,
@@ -33,6 +33,13 @@ const t = (k, vars) => { let s = (T[S.lang] && T[S.lang][k]) ?? T.en[k] ?? k; if
 const pname = p => (S.lang === "hi" ? p.name_hi : p.name_en) || p.name_en;
 const oname = o => (S.lang === "hi" ? o.hi : o.en) || o.en;
 const defOpt = p => p.options.find(o => o.def) || p.options[0];
+// sizes switched off in admin are hidden; a sabzi with no size left, or marked "not in stock", shows as Out of stock
+function normProd(p) {
+  const all = Array.isArray(p.options) ? p.options : [], on = all.filter(o => !o.off);
+  p.oos = p.in_stock === false || !on.length;
+  p.options = on.length ? on : all.slice(0, 1);
+  return p;
+}
 const pct = o => o.mrp && o.mrp > o.price ? Math.round((o.mrp - o.price) * 100 / o.mrp) : 0;
 
 /* ---------------- supabase ---------------- */
@@ -111,10 +118,10 @@ async function loadProducts() {
   if (!sb) { S.loaded = true; renderGrid(); initStage(); return; }
   try {
     const { data, error } = await withRetry(() => sb.from("products")
-      .select("id,name_en,name_hi,price,mrp,kit,active,sort,options,category,image,farm,tag_en,tag_hi")
+      .select("id,name_en,name_hi,price,mrp,kit,active,in_stock,sort,options,category,image,farm,tag_en,tag_hi")
       .eq("active", true).order("sort"), 2);
     if (error) throw error;
-    const list = (data || []).filter(p => Array.isArray(p.options) && p.options.length);
+    const list = (data || []).filter(p => Array.isArray(p.options) && p.options.length).map(normProd);
     if (list.length) { S.products = list; store.set("af_products", list); }
   } catch (e) { console.warn("Using saved product list", e); }
   S.loaded = true;
@@ -127,7 +134,7 @@ async function loadProducts() {
 }
 function lineInfo(key) {
   const [id, k] = key.split("|");
-  const p = S.products.find(x => x.id === id); if (!p) return null;
+  const p = S.products.find(x => x.id === id); if (!p || p.oos) return null;
   const o = p.options.find(x => x.k === k); if (!o) return null;
   return { p, o };
 }
@@ -140,7 +147,22 @@ function visibleProducts() {
   if (S.sort === "low") list.sort((a, b) => defOpt(a).price - defOpt(b).price);
   if (S.sort === "high") list.sort((a, b) => defOpt(b).price - defOpt(a).price);
   if (S.sort === "off") list.sort((a, b) => pct(defOpt(b)) - pct(defOpt(a)));
-  return list;
+  return list.filter(p => !p.oos).concat(list.filter(p => p.oos));
+}
+
+/* ---------------- notify me (out of stock) ---------------- */
+async function loadMyNotify() {
+  if (!sb || !S.session) { S.notify = new Set(); return; }
+  try { const { data } = await sb.rpc("my_stock_requests"); S.notify = new Set(Array.isArray(data) ? data : []); } catch {}
+  renderGrid(); if (S.pdp) renderPdp();
+}
+async function askNotify(pid) {
+  if (!S.session) { S.afterLogin = "notify:" + pid; return openLogin(); }
+  const { error } = await sb.rpc("request_stock", { p_id: pid });
+  if (error) return toast(/TOO_MANY/.test(error.message) ? L("You already asked for many items.", "आप पहले ही बहुत सी चीज़ें माँग चुके हैं।") : errText(error));
+  S.notify.add(pid); refreshCard(pid); if (S.pdp) renderPdp();
+  const p = S.products.find(x => x.id === pid);
+  toast(L("Done! We'll email you when it's back.", "हो गया! वापस आते ही ईमेल करेंगे।")); track("notify_me", p ? p.name_en : pid);
 }
 
 /* ---------------- shop rendering ---------------- */
@@ -151,7 +173,11 @@ function renderCats() {
     `<button type="button" class="cat" data-cat="${c.id}" aria-current="${S.cat === c.id && !S.q}"><img src="assets/${c.img}?v=3" alt="" loading="lazy" width="48" height="48"><span>${esc(c[S.lang])}</span></button>`).join("");
 }
 function qtyOf(id) { return Object.entries(S.cart).filter(([k]) => k.startsWith(id + "|")); }
+const notifyBtn = (p, big) => S.notify.has(p.id)
+  ? `<button type="button" class="nfb on${big ? " big" : ""}" disabled>✓ ${L("We'll tell you", "बता देंगे")}</button>`
+  : `<button type="button" class="nfb${big ? " big" : ""}" data-notify="${p.id}">🔔 ${L("Notify me", "मुझे बताएं")}</button>`;
 function btnFor(p) {
+  if (p.oos) return notifyBtn(p);
   const lines = qtyOf(p.id);
   const many = p.options.length > 1;
   if (!lines.length) return `<button type="button" class="addb" data-add="${p.id}" aria-label="${t("add")} ${esc(pname(p))}">${t("add")}${many ? `<small>${p.options.length} ${t("options")}</small>` : ""}</button>`;
@@ -165,12 +191,12 @@ function btnFor(p) {
 function cardHTML(p) {
   const lines = qtyOf(p.id);
   const o = lines.length === 1 ? lineInfo(lines[0][0]).o : defOpt(p);
-  const off = pct(o);
-  return `<article class="pc" data-pid="${p.id}">
+  const off = p.oos ? 0 : pct(o);
+  return `<article class="pc${p.oos ? " oos" : ""}" data-pid="${p.id}">
     <a class="pim" href="#p/${p.id}" data-pdp="${p.id}" aria-label="${t("pdView")}: ${esc(pname(p))}">${pic(p)}
-      ${off ? `<span class="rib">${off}%<br>${t("off")}</span>` : ""}
+      ${off ? `<span class="rib">${off}%<br>${t("off")}</span>` : ""}${p.oos ? `<span class="oosb">${L("Out of Stock", "स्टॉक ख़त्म")}</span>` : ""}
       ${p.farm ? `<span class="farm"><svg class="i"><use href="#leaf"/></svg>${t("ourFarm")}</span>` : ""}</a>
-    <span class="eta"><svg class="i"><use href="#clock"/></svg>${esc(slotShort())}</span>
+    ${p.oos ? `<span class="eta eta-x">&nbsp;</span>` : `<span class="eta"><svg class="i"><use href="#clock"/></svg>${esc(slotShort())}</span>`}
     <h4><a href="#p/${p.id}" data-pdp="${p.id}">${esc(pname(p))}</a></h4>
     <span class="q">${esc(oname(o))}</span>
     <div class="pf"><span><b class="num">${fmt(o.price)}</b>${o.mrp > o.price ? `<s class="num">${fmt(o.mrp)}</s>` : ""}</span>${btnFor(p)}</div>
@@ -187,8 +213,8 @@ function renderGrid() {
   grid.innerHTML = note + (list.length ? list.map(cardHTML).join("") : `<div class="empty-s">${t("noResults")}</div>`);
 }
 function refreshCard(id) {
-  const el = $(`.pc[data-pid="${id}"]`); const p = S.products.find(x => x.id === id);
-  if (el && p) { el.outerHTML = cardHTML(p); }
+  const p = S.products.find(x => x.id === id); if (!p) return;
+  $$(`.pc[data-pid="${id}"]`).forEach(el => { el.outerHTML = cardHTML(p); });
 }
 function renderHarvest() {
   const el = $("#harvestList"); if (!el) return;
@@ -263,7 +289,7 @@ function totals() {
     sub += info.o.price * q; mrp += (info.o.mrp || info.o.price) * q; count += q; kit = false;
   }
   const q = S.quote && S.quote.sub === sub ? S.quote : null;
-  const fee = sub === 0 ? 0 : q ? q.fee : (freeLeft() > 0 || sub >= C.freeDeliveryAbove ? 0 : C.deliveryCharge);
+  const fee = sub === 0 || S.mode === "pickup" ? 0 : q ? q.fee : (freeLeft() > 0 || sub >= C.freeDeliveryAbove ? 0 : C.deliveryCharge);
   return { sub, mrp, fee, total: sub + fee, count, kit, lines: Object.keys(S.cart).length };
 }
 function renderCartUI() {
@@ -367,23 +393,69 @@ function renderDrawer() {
       ${dd.credit > 0 ? `<div class="row mini"><span>🏆 ${t("prizeApplied")}</span><b class="num save">−${fmt(dd.prize)}</b></div>` : ""}
       ${dd.bal > 0 ? `<label class="chk"><input type="checkbox" id="useWallet" ${useW ? "checked" : ""}> ${t("useWallet", { n: fmt(dd.bal) })}</label>` : ""}</div>` : "";
   const ca = curAddr();
+  if (S.mode === "pickup" && !(S.stores || []).length) S.mode = "home";
+  const pick = S.mode === "pickup";
   body.innerHTML = `<form id="coForm" novalidate>
-    <div class="box"><h5>${t("deliverTo")}</h5>
+    ${modeBoxHTML()}
+    <div class="box"><h5>${pick ? L("Your details", "आपकी जानकारी") : t("deliverTo")}</h5>
       <div class="f" id="fName"><label for="cName">${t("name")}</label><input id="cName" autocomplete="name" value="${esc((ca && ca.name) || pr.full_name || saved.name || "")}"><span class="err"></span></div>
       <div class="f" id="fPhone"><label for="cPhone">${t("phone")}</label><input id="cPhone" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="98XXXXXXXX" value="${esc((ca && ca.phone) || pr.phone || saved.phone || "")}"><span class="err"></span></div>
-      <div class="f" id="fAddr"><label for="cAddr">${t("address")}</label><textarea id="cAddr" rows="2" autocomplete="street-address">${esc(ca ? addrText(ca) : (pr.address || saved.address || ""))}</textarea><span class="err"></span></div>
+      <div id="homeOnly" ${pick ? "hidden" : ""}><div class="f" id="fAddr"><label for="cAddr">${t("address")}</label><textarea id="cAddr" rows="2" autocomplete="street-address">${esc(ca ? addrText(ca) : (pr.address || saved.address || ""))}</textarea><span class="err"></span></div>
       <div class="f"><label for="cLand">${t("landmark")}</label><input id="cLand" value="${esc(ca ? ca.landmark || "" : (pr.landmark || saved.landmark || ""))}"></div>
       <div class="pinbox${S.pin ? " ok" : ""}" id="pinBox"><b>${t("pinTitle")}</b>
         <div class="pinbtns"><button type="button" class="btn btn-w" id="pinUse">${t("pinUse")}</button><button type="button" class="linkbtn" id="pinPick">${t("pinPick")}</button></div>
-        <div id="pinMap" class="pinmap" hidden></div><small id="pinMsg">${S.pin ? t("pinHelp") : t("pinWhy")}</small><span class="err" id="pinErr"></span></div>
+        <div id="pinMap" class="pinmap" hidden></div><small id="pinMsg">${S.pin ? t("pinHelp") : t("pinWhy")}</small><span class="err" id="pinErr"></span><div id="areaBox"></div></div></div>
     </div>
     <div class="box"><h5>${t("slot")}</h5><p class="slot-day">🌅 <b>${esc(t("slotDay", { d: deliveryDay().label }))}</b><small>${t("slotWhy")}${deliveryDay().add === 2 ? " " + t("slotLate") : ""}</small></p>
       <div class="slot-grid">${slots.map((s, i) => `<label class="slot-chip${i === 0 ? " any" : ""}"><input type="radio" name="slot" value="${esc(s.v)}" ${(saved.slotH ? saved.slotH === s.l : i === 0) ? "checked" : ""}><span><b>${esc(s.l)}</b>${s.s ? `<small>${esc(s.s)}</small>` : ""}</span></label>`).join("")}</div></div>
     ${rwBox}<div class="box" id="payBox" ${dd.due <= 0 ? "hidden" : ""}><h5>${t("pay")}</h5><div class="opts">${payOpts.join("")}</div></div>
     ${bill}</form>`;
   foot.innerHTML = `<button class="btn btn-g btn-block" type="button" id="placeBtn">${placeLabel(tt.total)}</button><p class="msg err" id="placeErr" hidden></p>${C.razorpay ? `<p class="rzpnote" id="rzpNote">🔒 ${t("payRzpSecure")}</p>` : ""}`;
-  if (S.pin) showPinMap(); else refreshQuote();
+  if (S.pin && !pick) showPinMap(); else refreshQuote();
   updateBill();
+}
+
+/* ---------------- delivery area + store pickup ---------------- */
+S.mode = "home"; S.stores = []; S.pickStore = null; S.areaAsked = {};
+function modeBoxHTML() {
+  const st = S.stores || []; if (!st.length) return "";
+  const pick = S.mode === "pickup";
+  if (pick && !st.some(x => x.id === S.pickStore)) S.pickStore = st[0].id;
+  return `<div class="box" id="modeBox"><h5>${L("How do you want your order?", "ऑर्डर कैसे चाहिए?")}</h5><div class="opts">
+    <label class="opt"><input type="radio" name="dmode" value="home" ${pick ? "" : "checked"}><span><b>🏠 ${L("Home delivery", "घर पर डिलीवरी")}</b><small>${L("Next morning 7–12 at your door", "अगली सुबह 7–12 आपके दरवाज़े पर")}</small></span></label>
+    <label class="opt"><input type="radio" name="dmode" value="pickup" ${pick ? "checked" : ""}><span><b>🏪 ${L("Pick up from our store", "हमारे स्टोर से ले जाएँ")}</b><small>${L("No delivery fee · ready next morning", "कोई डिलीवरी चार्ज नहीं · अगली सुबह तैयार")}</small></span></label></div>
+    <div class="stores" ${pick ? "" : "hidden"}>${st.map(x => `<label class="opt st"><input type="radio" name="pstore" value="${x.id}" ${x.id === S.pickStore ? "checked" : ""}><span><b>${esc(x.name)}</b><small>${esc(x.address || "")}</small><a href="https://www.google.com/maps?q=${x.lat},${x.lng}" target="_blank" rel="noopener">${L("See on map", "मैप पर देखें")} ↗</a></span></label>`).join("")}</div></div>`;
+}
+function setMode(m) {
+  S.mode = m === "pickup" && (S.stores || []).length ? "pickup" : "home";
+  if (S.mode === "pickup" && !(S.stores || []).some(x => x.id === S.pickStore)) S.pickStore = S.stores[0].id;
+  if (S.view !== "checkout" || !$("#coForm")) return;
+  const pick = S.mode === "pickup";
+  $$("input[name=dmode]").forEach(i => { i.checked = i.value === S.mode; });
+  const sp = $("#modeBox .stores"); if (sp) sp.hidden = !pick;
+  $$("input[name=pstore]").forEach(i => { i.checked = +i.value === S.pickStore; });
+  const ho = $("#homeOnly"); if (ho) ho.hidden = pick;
+  const h = $("#coForm .box:not(#modeBox) h5"); if (h) h.textContent = pick ? L("Your details", "आपकी जानकारी") : t("deliverTo");
+  if (!pick && S.pin && !pinMap) showPinMap();
+  if (pick) $("#modeBox")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  updateBill();
+}
+function renderArea(oa) {
+  const box = $("#areaBox"); if (!box) return;
+  if (S.mode === "pickup" || !S.pin || !S.quote || S.quote.sub == null) { box.innerHTML = ""; return; }
+  if (!oa) { box.innerHTML = `<p class="area ok">✓ ${L("We deliver here.", "यहाँ डिलीवरी होती है।")}</p>`; return; }
+  const k = S.pin.join(","), asked = S.areaAsked[k], st = S.stores || [];
+  box.innerHTML = `<div class="area no"><b>😔 ${L("No delivery here yet", "अभी यहाँ डिलीवरी नहीं है")}</b>
+    <small>${L("We'll start delivery in your area very soon. Your location has reached us — our team will talk to you.", "हम आपके इलाके में बहुत जल्द डिलीवरी शुरू करेंगे। आपकी लोकेशन हमारे पास आ गई है — हमारी टीम आपसे बात करेगी।")}</small>
+    ${asked ? `<span class="area-sent">✓ ${L("Request sent. Thank you!", "रिक्वेस्ट भेज दी। धन्यवाद!")}</span>` : `<button type="button" class="btn btn-w" data-area-req>🙋 ${L("Request delivery at this location", "इस जगह डिलीवरी शुरू करने की रिक्वेस्ट")}</button>`}</div>
+    ${st.length ? `<div class="area pk"><b>🏪 ${L("Or pick up from our store", "या हमारे स्टोर से ले जाएँ")}</b><small>${st.map(x => `${esc(x.name)} — ${esc(x.address || "")}`).join("<br>")}</small><button type="button" class="btn btn-p" data-go-pickup>${L("Order with store pickup", "स्टोर पिकअप के साथ ऑर्डर करें")}</button></div>` : ""}`;
+}
+async function requestArea() {
+  if (!S.session) { S.afterLogin = "checkout"; return openLogin(); }
+  if (!S.pin) return;
+  const { error } = await sb.rpc("request_area", { p_lat: S.pin[0], p_lng: S.pin[1], p_address: ($("#cAddr")?.value || "").trim().slice(0, 300) || null });
+  if (error) return toast(errText(error));
+  S.areaAsked[S.pin.join(",")] = 1; renderArea(true); toast(L("Request sent. We'll call you soon.", "रिक्वेस्ट भेज दी। जल्द कॉल करेंगे।"));
 }
 
 /* ---------------- delivery location pin ---------------- */
@@ -419,9 +491,10 @@ async function refreshQuote() {
   const seq = ++qSeq, sub = totals().sub; if (!sub) return;
   const phone = ($("#cPhone")?.value || "").replace(/\D/g, "").slice(-10);
   let data = null;
-  try { ({ data } = await sb.rpc("delivery_quote", { p_sub: sub, p_lat: S.pin ? S.pin[0] : null, p_lng: S.pin ? S.pin[1] : null, p_phone: /^[6-9]\d{9}$/.test(phone) ? phone : null })); } catch {}
+  try { ({ data } = await sb.rpc("delivery_quote", { p_sub: sub, p_lat: S.pin ? S.pin[0] : null, p_lng: S.pin ? S.pin[1] : null, p_phone: /^[6-9]\d{9}$/.test(phone) ? phone : null, p_address: ($("#cAddr")?.value || "").trim().slice(0, 300) || null })); } catch {}
   if (seq !== qSeq || !data) return;
   S.quote = { ...data, sub };
+  if (Array.isArray(data.stores)) { const had = (S.stores || []).length; S.stores = data.stores; if (!had && S.stores.length && S.view === "checkout" && !$("#modeBox")) { const mb = $("#coForm"); if (mb) mb.insertAdjacentHTML("afterbegin", modeBoxHTML()); } }
   if (S.session && typeof data.free_left === "number") S.freeLeft = data.free_left;
   updateBill();
 }
@@ -438,9 +511,9 @@ function updateBill() {
     const rn = $("#rzpNote"); if (rn) rn.hidden = dd.due <= 0;
   }
   const k = $("#billKm"); if (k) k.textContent = S.quote && S.quote.km != null && S.view === "checkout" ? t("distKm", { n: S.quote.km, s: S.quote.store || "" }) : "";
-  const oa = !!(S.quote && S.quote.out_of_area);
+  const oa = S.mode !== "pickup" && !!(S.quote && S.quote.out_of_area && S.pin);
   if (btn && !placing) { btn.textContent = placeLabel(tt.total); btn.disabled = oa; }
-  if (oa && $("#pinMsg")) $("#pinMsg").textContent = t("outArea");
+  renderArea(oa);
   renderCartUI();
 }
 
@@ -481,15 +554,16 @@ function setErr(id, msg) { const f = $("#" + id); f.classList.toggle("bad", !!ms
 let placing = false;
 async function placeOrder() {
   if (placing) return;
-  const name = $("#cName").value.trim(), phone = $("#cPhone").value.replace(/\D/g, "").slice(-10), address = $("#cAddr").value.trim(), landmark = $("#cLand").value.trim();
+  const pick = S.mode === "pickup", store0 = pick ? (S.stores || []).find(x => x.id === S.pickStore) : null;
+  if (pick && !store0) { const pe = $("#placeErr"); pe.textContent = L("Please choose a store for pickup.", "पिकअप के लिए स्टोर चुनें।"); pe.hidden = false; return; }
+  const name = $("#cName").value.trim(), phone = $("#cPhone").value.replace(/\D/g, "").slice(-10), address = pick ? "Store pickup: " + store0.name : $("#cAddr").value.trim(), landmark = pick ? "" : $("#cLand").value.trim();
   setErr("fName", name ? "" : t("errName")); setErr("fPhone", /^[6-9]\d{9}$/.test(phone) ? "" : t("errPhone")); setErr("fAddr", address ? "" : t("errAddr"));
   if (!name || !/^[6-9]\d{9}$/.test(phone) || !address) { $("#coForm .bad input, #coForm .bad textarea")?.focus(); return; }
   const slotH = (slotOptions().find(o => o.v === ($("input[name=slot]:checked") || {}).value) || {}).l || "";
-  store.set("af_checkout", { name, phone, address, landmark, slotH });
-  rememberAddr({ name, phone, address, landmark });
+  if (!pick) { store.set("af_checkout", { name, phone, address, landmark, slotH }); rememberAddr({ name, phone, address, landmark }); }
   if (!S.session) { S.afterLogin = "checkout"; return openLogin(); }
-  if (!S.pin) { $("#pinErr").textContent = t("pinNeed"); $("#pinBox").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
-  if (S.quote && S.quote.out_of_area) { $("#pinMsg").textContent = t("outArea"); return; }
+  if (!pick && !S.pin) { $("#pinErr").textContent = t("pinNeed"); $("#pinBox").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+  if (!pick && S.quote && S.quote.out_of_area) { renderArea(true); $("#areaBox").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
   const slot = $("input[name=slot]:checked").value, useWallet = !!$("#useWallet")?.checked;
   let pay = $("input[name=pay]:checked")?.value || "cod"; if (pay === "wallet") pay = "cod";
   const items = Object.entries(S.cart).map(([key, qty]) => { const [id, opt] = key.split("|"); return { id, opt, qty }; });
@@ -497,11 +571,11 @@ async function placeOrder() {
   const btn = $("#placeBtn"), errEl = $("#placeErr");
   placing = true; btn.disabled = true; btn.innerHTML = `<span class="spin"></span>${t("placing")}`; errEl.hidden = true;
   try {
-    const { data, error } = await sb.rpc("place_order", { p_items: items, p_slot: slot, p_pay: pay, p_name: name, p_phone: phone, p_address: address, p_landmark: landmark, p_client_ref: ref, p_lat: S.pin[0], p_lng: S.pin[1], p_use_wallet: useWallet });
+    const { data, error } = await sb.rpc("place_order", { p_items: items, p_slot: slot, p_pay: pay, p_name: name, p_phone: phone, p_address: address, p_landmark: landmark, p_client_ref: ref, p_lat: pick ? null : S.pin[0], p_lng: pick ? null : S.pin[1], p_use_wallet: useWallet, p_pickup_store: pick ? store0.id : null });
     if (error) throw error;
     ss.del("af_order_ref");
     pay = data.pay || pay;
-    S.lastOrder = { ...data, due: data.due ?? data.total, name, phone, address, slot, pay, payLabel: pay };
+    S.lastOrder = { ...data, due: data.due ?? data.total, name, phone, address, slot, pay, payLabel: pay, pickupStore: store0 };
     if (typeof data.free_left === "number") S.freeLeft = data.free_left;
     S.cart = {}; saveCart();
     if (S.profile) { S.profile.balance = data.balance ?? S.profile.balance; Object.assign(S.profile, { full_name: name, phone, address, landmark }); }
@@ -512,10 +586,11 @@ async function placeOrder() {
   } catch (e) {
     const m = String(e?.message || "");
     let msg = errText(e);
-    if (m.includes("OUT_OF_AREA")) msg = t("outArea");
+    if (m.includes("OUT_OF_AREA")) { msg = t("outArea"); S.quote = { ...(S.quote || {}), out_of_area: true }; renderArea(true); }
+    else if (m.includes("BAD_STORE")) { msg = L("This store is closed now. Please choose another.", "यह स्टोर अभी बंद है। दूसरा चुनें।"); refreshQuote(); }
     else if (m.includes("BAD_LOCATION")) msg = t("pinNeed");
     else if (m.includes("LOW_BALANCE")) msg = t("payWalletLow", { n: (S.profile?.balance || 0) });
-    else if (m.includes("ITEM_UNAVAILABLE")) { msg = t("errGeneric"); await loadProducts(); }
+    else if (m.includes("ITEM_UNAVAILABLE")) { msg = L("Some sabzi just went out of stock. We removed it from your cart — please check and order again.", "कुछ सब्ज़ी अभी-अभी ख़त्म हो गई। कार्ट से हटा दी है — देखकर फिर से ऑर्डर करें।"); await loadProducts(); }
     else if (m.includes("BAD_DETAILS")) msg = t("errAddr");
     else if (m.includes("LOGIN_REQUIRED") || e?.code === "PGRST301") { S.afterLogin = "checkout"; openLogin(); }
     errEl.textContent = msg; errEl.hidden = false;
@@ -533,7 +608,7 @@ function renderDone() {
     <div class="box"><button class="btn btn-g btn-block" type="button" id="payNowBtn" data-pay-order="${o.id}">${t("payNowBtn", { n: amt.toLocaleString("en-IN") })}</button>
       <button class="btn btn-w btn-block" type="button" id="toCodBtn" style="margin-top:8px">${t("payCodInstead")}</button><p class="msg err" id="payErr" hidden></p></div>`
     : `<div class="done"><div class="tick"><svg class="i"><use href="#check"/></svg></div><h4>${t("orderPlaced")}</h4>
-    <p><b>${t("orderNo", { n: o.id })}</b> · <span class="num">${fmt(o.total)}</span><br>${esc(t("orderPlacedSub", { slot: o.slot }))}</p>${online ? `<p class="paidok">✓ ${t("paidOk", { n: amt.toLocaleString("en-IN") })}</p>` : ""}</div>`) + `
+    <p><b>${t("orderNo", { n: o.id })}</b> · <span class="num">${fmt(o.total)}</span><br>${esc(t("orderPlacedSub", { slot: o.slot }))}</p>${o.pickupStore ? `<p class="pickok">🏪 ${L("Pick up from", "यहाँ से लें")}: <b>${esc(o.pickupStore.name)}</b><br><small>${esc(o.pickupStore.address || "")}</small> · <a href="https://www.google.com/maps?q=${o.pickupStore.lat},${o.pickupStore.lng}" target="_blank" rel="noopener">${L("Map", "मैप")} ↗</a></p>` : ""}${online ? `<p class="paidok">✓ ${t("paidOk", { n: amt.toLocaleString("en-IN") })}</p>` : ""}</div>`) + `
     ${upi ? `<div class="box"><h5>${t("upiPayTitle")}</h5><a class="btn btn-g btn-block" href="${upiLink}">${t("upiPayBtn", { n: o.total })}</a>
       <div class="f" style="margin-top:12px" id="fRef"><label for="upiRef">${t("upiRef")}</label><input id="upiRef" inputmode="numeric" maxlength="22"><span class="err"></span></div>
       <button class="btn btn-o btn-block" type="button" id="upiRefBtn">${t("upiRefBtn")}</button></div>` : ""}
@@ -735,7 +810,10 @@ async function onSignedIn(session) {
   if ($("#loginModal").classList.contains("open")) closeLayer($("#loginModal"));
   if (first) toast(t("welcome", { n: (S.profile?.full_name || session.user.email || "").split(" ")[0].split("@")[0] }));
   const next = S.afterLogin || ss.get("af_after_login"); S.afterLogin = null; ss.del("af_after_login");
-  if (next === "checkout" && totals().lines) openCart("checkout");
+  await loadMyNotify();
+  if (next && next.startsWith("notify:")) askNotify(next.slice(7));
+  else if (next === "addr") openAddr("list");
+  else if (next === "checkout" && totals().lines) openCart("checkout");
   else if (next === "membership") openAccount("wallet", true);
   else if (next === "orders") openAccount("orders");
   if ($("#cartDrawer").classList.contains("open")) renderDrawer();
@@ -743,7 +821,7 @@ async function onSignedIn(session) {
 }
 async function logout() {
   try { await sb.auth.signOut({ scope: "local" }); } catch {}
-  S.session = null; S.profile = null; S.accData = null; S.rw = null; S.lastOrd = null; S.ref = null; renderReorder(); renderScratchStrip(); $("#accDot").hidden = true; if ($("#fest")) winterGreet($("#fest"), S.lang, "");
+  S.session = null; S.profile = null; S.accData = null; S.notify = new Set(); S.rw = null; S.lastOrd = null; S.ref = null; renderReorder(); renderScratchStrip(); $("#accDot").hidden = true; if ($("#fest")) winterGreet($("#fest"), S.lang, "");
   closeLayer($("#accDrawer")); toast(t("loggedOut"));
 }
 
@@ -982,7 +1060,8 @@ function closePdp(fromPop) {
   if (!fromPop && /^#[pr]\//.test(location.hash)) history.back();
 }
 function pdpBtn(p) {
-  const o = S.pdpOpt[p.id] ? p.options.find(x => x.k === S.pdpOpt[p.id]) : defOpt(p);
+  if (p.oos) return notifyBtn(p, true);
+  const o = (S.pdpOpt[p.id] && p.options.find(x => x.k === S.pdpOpt[p.id])) || defOpt(p);
   const key = p.id + "|" + o.k, q = S.cart[key] || 0;
   return q ? `<div class="stp big"><button type="button" data-dec="${key}" aria-label="−">−</button><span class="num">${q}</span><button type="button" data-inc="${key}" aria-label="+">+</button></div>`
     : `<button type="button" class="btn btn-p addbig" data-addkey="${key}">${t("add")}</button>`;
@@ -992,11 +1071,11 @@ function renderPdp() {
   if (S.pdpRecipe) return renderRecipe();
   const p = S.products.find(x => x.id === S.pdp); if (!p) return;
   const info = PI(p.id), L = info ? info[S.lang] || info.en : null;
-  const o = S.pdpOpt[p.id] ? p.options.find(x => x.k === S.pdpOpt[p.id]) : defOpt(p);
-  const off = pct(o);
-  const opts = p.options.map(x => { const xo = pct(x); return `<button type="button" class="sz${x.k === o.k ? " on" : ""}" data-pdopt="${p.id}|${x.k}"><b>${esc(oname(x))}</b><span class="num">${fmt(x.price)}${x.mrp > x.price ? ` <s>${fmt(x.mrp)}</s>` : ""}</span>${xo ? `<em>${xo}% ${t("off")}</em>` : ""}</button>`; }).join("");
+  const o = (S.pdpOpt[p.id] && p.options.find(x => x.k === S.pdpOpt[p.id])) || defOpt(p);
+  const off = p.oos ? 0 : pct(o);
+  const opts = p.oos ? `<p class="oos-note">${S.lang === "hi" ? "अभी स्टॉक ख़त्म है। “मुझे बताएं” दबाएँ, वापस आते ही ईमेल कर देंगे।" : "Out of stock right now. Tap “Notify me” and we'll email you when it's back."}</p>` : p.options.map(x => { const xo = pct(x); return `<button type="button" class="sz${x.k === o.k ? " on" : ""}" data-pdopt="${p.id}|${x.k}"><b>${esc(oname(x))}</b><span class="num">${fmt(x.price)}${x.mrp > x.price ? ` <s>${fmt(x.mrp)}</s>` : ""}</span>${xo ? `<em>${xo}% ${t("off")}</em>` : ""}</button>`; }).join("");
   const nut = info ? `<h4>${t("pdNut")}</h4><div class="nut"><div><b>${info.nut.kcal}</b><span>${t("kcal")}</span></div><div><b>${info.nut.p} g</b><span>${t("protein")}</span></div><div><b>${info.nut.f} g</b><span>${t("fat")}</span></div><div><b>${info.nut.c} g</b><span>${t("carbs")}</span></div></div>` : "";
-  const sim = S.products.filter(x => x.id !== p.id && (PI(x.id)?.kind === info?.kind || x.category === p.category)).concat(S.products.filter(x => x.id !== p.id)).filter((x, i, a) => a.indexOf(x) === i).slice(0, 8);
+  const sim = S.products.filter(x => x.id !== p.id && (PI(x.id)?.kind === info?.kind || x.category === p.category)).concat(S.products.filter(x => x.id !== p.id)).filter((x, i, a) => a.indexOf(x) === i && !x.oos).slice(0, 8);
   const recs = (window.RECIPES || []).filter(r => info && r.kind === info.kind);
   box.innerHTML = `<div class="pd"><div class="pd-top">
     <div class="pd-gal"><div class="pd-img">${pic(p, "", 800, false)}${off ? `<span class="rib">${off}%<br>${t("off")}</span>` : ""}${p.farm ? `<span class="farm"><svg class="i"><use href="#leaf"/></svg>${t("ourFarm")}</span>` : ""}</div></div>
@@ -1459,7 +1538,7 @@ function openAddr(mode, id, keep) {
   if (mode === "form") {
     const a = S.adDraft || l.find(x => x.id === id) || {}, lab = a.label || "home";
     b.innerHTML = `<div class="ad-hd"><button class="ac-back" type="button" data-ad-back aria-label="Back"><svg class="i"><use href="#back"/></svg></button><h3>${t(id ? "adEditT" : "adNewT")}</h3></div>
-    <button class="ad-row ad-cur solo" type="button" data-ad-locate="form">${ICO("pin")}<span><b>${t("adUseLoc")}</b><small id="adLocMsg">${a.pin ? t("adLocSet") : t("adLocWhy")}</small></span><svg class="i ch"><use href="#chev"/></svg></button>
+    <button class="ad-row ad-cur solo" type="button" data-ad-locate="form">${ICO("pin")}<span><b>${t("adUseLoc")}</b><small id="adLocMsg">${a.pin ? t("adLocSet") : t("adLocWhy")}</small></span><svg class="i ch"><use href="#chev"/></svg></button><div id="adArea"></div>
     <p class="ad-lbl">${t("adSaveAs")}</p>
     <div class="ad-labels" role="group">${["home", "work", "other"].map(k => `<button type="button" data-ad-label="${k}" aria-pressed="${lab === k}">${ICO(k === "other" ? "pin" : k)}${t("adL_" + k)}</button>`).join("")}</div>
     <form id="adForm" novalidate>
@@ -1480,6 +1559,15 @@ function openAddr(mode, id, keep) {
     $("#adQ").addEventListener("input", e => { const q = e.target.value.trim().toLowerCase(); $$("#adList .ad-item").forEach(x => { x.hidden = !!q && !x.textContent.toLowerCase().includes(q); }); });
   }
   if (!$("#addrSheet").classList.contains("open")) openLayer($("#addrSheet"));
+  if (mode === "form") { const a = S.adDraft || l.find(x => x.id === id) || {}; if (a.pin) adAreaCheck(a.pin, addrText(a)); }
+}
+async function adAreaCheck(pin, text) {
+  if (!sb || !S.session) return;
+  let data = null; try { ({ data } = await sb.rpc("delivery_quote", { p_sub: 0, p_lat: pin[0], p_lng: pin[1], p_address: text || null })); } catch {}
+  const el = $("#adArea"); if (!el || !data) return;
+  if (Array.isArray(data.stores)) S.stores = data.stores;
+  el.innerHTML = !data.out_of_area ? `<p class="area ok">✓ ${L("We deliver here.", "यहाँ डिलीवरी होती है।")}</p>`
+    : `<div class="area no"><b>😔 ${L("No delivery here yet", "अभी यहाँ डिलीवरी नहीं है")}</b><small>${L("We'll start delivery in your area very soon — our team will talk to you.", "हम आपके इलाके में बहुत जल्द डिलीवरी शुरू करेंगे — हमारी टीम आपसे बात करेगी।")}${(data.stores || []).length ? "<br>" + L("Meanwhile you can order with pickup from our store:", "तब तक हमारे स्टोर से पिकअप करके ऑर्डर कर सकते हैं:") + " " + data.stores.map(x => esc(x.name + " — " + (x.address || ""))).join("; ") : ""}</small></div>`;
 }
 function adCollect() {
   const lab = $("[data-ad-label][aria-pressed=true]");
@@ -1572,7 +1660,7 @@ const L = (en, hi) => S.lang === "hi" ? hi : en;
 const GDAYS = [[1, "Mon", "सोम"], [2, "Tue", "मंगल"], [3, "Wed", "बुध"], [4, "Thu", "गुरु"], [5, "Fri", "शुक्र"], [6, "Sat", "शनि"], [7, "Sun", "रवि"]];
 const BK_SLOTS = ["7 AM–12 PM", "7–8 AM", "8–9 AM", "9–10 AM", "10–11 AM", "11 AM–12 PM"];
 function keyForItem(it) {
-  const p = S.products.find(x => x.id === it.id); if (!p) return null;
+  const p = S.products.find(x => x.id === it.id); if (!p || p.oos) return null;
   const o = p.options.find(o => o.k === it.opt || o.en === it.opt); return o ? p.id + "|" + o.k : null;
 }
 function addItemsToCart(items, mult = 1) {
@@ -1810,7 +1898,7 @@ const DIETL = { any: ["Everything", "सब चलेगा"], no_onion_garlic: 
 function recipeFit(r) { const d = S.prefs.diet; return d === "any" || (d === "jain" ? r.tags.includes("jain") : r.tags.includes("no_onion_garlic") || r.tags.includes("jain")); }
 function recipeLines(r, fam) {
   const m = (fam || S.prefs.family) / 4;
-  return (r.items || []).map(it => { const p = S.products.find(x => x.id === it.id), o = p && p.options.find(o => o.k === it.opt); if (!o) return null; const q = Math.max(1, Math.round(it.qty * m)); return { p, o, q, key: p.id + "|" + o.k, price: o.price * q }; }).filter(Boolean);
+  return (r.items || []).map(it => { const p = S.products.find(x => x.id === it.id), o = p && !p.oos && p.options.find(o => o.k === it.opt); if (!o) return null; const q = Math.max(1, Math.round(it.qty * m)); return { p, o, q, key: p.id + "|" + o.k, price: o.price * q }; }).filter(Boolean);
 }
 function renderCook() {
   const el = $("#cookSec"); if (!el) return;
@@ -1898,7 +1986,10 @@ document.addEventListener("change", e => {
 document.addEventListener("click", e => {
   const el = e.target.closest("button,a,[data-cat]"); if (!el) { if (e.target.id === "ov") closeLayer(); return; }
   const d = el.dataset;
-  if (d.add) { const p = S.products.find(x => x.id === d.add); if (!p) return; if (p.options.length > 1) openSheet(p.id); else setQty(p.id + "|" + p.options[0].k, 1); return; }
+  if (d.notify) return askNotify(d.notify);
+  if ("areaReq" in d) return requestArea();
+  if ("goPickup" in d) return setMode("pickup");
+  if (d.add) { const p = S.products.find(x => x.id === d.add); if (!p || p.oos) return; if (p.options.length > 1) openSheet(p.id); else setQty(p.id + "|" + p.options[0].k, 1); return; }
   if (d.pdp) { e.preventDefault(); return openPdp(d.pdp); }
   if (d.recipe) { e.preventDefault(); return openRecipe(d.recipe); }
   if (d.pdopt) { const [pid, k] = d.pdopt.split("|"); S.pdpOpt[pid] = k; return renderPdp(); }
@@ -1927,7 +2018,7 @@ document.addEventListener("click", e => {
   if ("scrInfo" in d) return openOfferInfo();
   if ("scrStart" in d) { if (layers.includes($("#offerSheet"))) closeLayer($("#offerSheet")); if (!S.session) return openLogin(); return $("#shop").scrollIntoView({ behavior: "smooth" }); }
   if ("gotoShop2" in d) return $("#shop").scrollIntoView({ behavior: "smooth" });
-  if ("openAddr" in d) { e.preventDefault(); if (layers.includes($("#accDrawer"))) closeLayer($("#accDrawer")); return openAddr("list"); }
+  if ("openAddr" in d) { e.preventDefault(); if (layers.includes($("#accDrawer"))) closeLayer($("#accDrawer")); if (!S.session) { S.afterLogin = "addr"; toast(L("Please log in first to add your address.", "पता जोड़ने के लिए पहले लॉगिन करें।")); return openLogin(); } return openAddr("list"); }
   if (d.adSel) { selectAddr(d.adSel); return; }
   if (d.adEdit) return openAddr("form", d.adEdit);
   if (d.adDel) { delAddr(d.adDel); return; }
@@ -1971,7 +2062,7 @@ document.addEventListener("click", e => {
   }
 });
 $("#ov").addEventListener("click", () => closeLayer());
-document.addEventListener("change", e => { if (e.target.id === "cPhone") refreshQuote(); if (e.target.id === "useWallet") { store.set("af_usew", e.target.checked); updateBill(); } if (e.target.name === "pay" && !placing) { const b = $("#placeBtn"); if (b) b.textContent = placeLabel(totals().total); } });
+document.addEventListener("change", e => { if (e.target.name === "dmode") return setMode(e.target.value); if (e.target.name === "pstore") { S.pickStore = +e.target.value; return; } if (e.target.id === "cPhone") refreshQuote(); if (e.target.id === "useWallet") { store.set("af_usew", e.target.checked); updateBill(); } if (e.target.name === "pay" && !placing) { const b = $("#placeBtn"); if (b) b.textContent = placeLabel(totals().total); } });
 document.addEventListener("change", e => {
   if (e.target.name === "plan") { S.memPlan = e.target.value; renderAccount(); }
   if (e.target.id === "sortSel") { S.sort = e.target.value; renderGrid(); }

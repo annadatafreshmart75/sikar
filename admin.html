@@ -468,7 +468,8 @@ async function saveScr() {
   $("#scMsg").textContent = error ? "Error: " + error.message : "Saved ✓"; if (!error) SCR = v;
 }
 
-const ROLE_L = { delivery: "🛵 Delivery", seller: "🥬 Seller", support: "📞 Support", coordinator: "📋 Coordinator" };
+const ROLE_L = { delivery: "🛵 Delivery", seller: "🥬 Seller", hr: "📋 HR / Manager", field: "🗺️ Field Work", support: "📞 Support", coordinator: "📋 Coordinator" };
+const ANS_L = { bike: "Bike", lic: "Licence", map: "Google Maps", road: "Sikar ke raaste", sold: "Pehle becha", upi: "Hisaab/UPI", early: "Subah aa sakte", deg: "Degree", team: "Team sambhali", tech: "Excel/Sheet", day: "Poora din bahar", talk: "Baat-cheet" };
 const APP_ST = { new: "🆕 Naya", called: "📞 Call kiya", selected: "✅ Select", rejected: "❌ Nahi" };
 let APP_F = "new";
 async function apps() {
@@ -483,7 +484,9 @@ async function apps() {
     <div><a href="tel:+91${esc(a.phone)}">📞 ${esc(a.phone)}</a> · <a href="https://wa.me/91${esc(a.phone)}" target="_blank">WhatsApp</a></div>
     <div class="sub">${a.age} saal${a.gender ? " · " + ({ male: "Ladka", female: "Ladki", other: "Other" })[a.gender] : ""} · 📍 ${esc(a.area)} · Bike: ${a.has_bike ? "✅" : "❌"} · Licence: ${a.has_licence ? "✅" : "❌"}</div>
     <div>${a.roles.map(r => `<span class="pill">${ROLE_L[r] || esc(r)}</span>`).join(" ")}</div>
-    ${a.note ? `<p class="sub">“${esc(a.note)}”</p>` : ""}${a.admin_note ? `<p class="sub">📝 ${esc(a.admin_note)}</p>` : ""}
+    ${a.education || a.experience ? `<div class="sub">🎓 ${esc(a.education || "-")} · 💼 Experience: ${esc(a.experience || "-")}</div>` : ""}
+    ${a.answers && Object.keys(a.answers).length ? `<div class="sub">${Object.entries(a.answers).map(([k, v]) => `${esc(ANS_L[k] || k)}: <b>${esc(v)}</b>`).join(" · ")}</div>` : ""}
+    ${a.note ? `<p class="sub">${a.intro ? "Kahan kaam kiya: " : ""}“${esc(a.note)}”</p>` : ""}${a.intro ? `<p class="sub">🙋 ${esc(a.intro)}</p>` : ""}${a.admin_note ? `<p class="sub">📝 ${esc(a.admin_note)}</p>` : ""}
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${["called", "selected", "rejected"].map(k => `<button class="btn s ${a.status === k ? "p" : ""}" onclick="appSet(${a.id},'${k}')">${APP_ST[k]}</button>`).join("")}<button class="btn s" onclick="appNote(${a.id})">📝 Note</button></div></div>`).join("") : `<p class="sub">Is list mein koi form nahi.</p>`);
 }
 async function appSet(id, st) { const { error } = await sb.rpc("admin_set_application", { p_id: id, p_status: st }); if (error) alert(error.message); apps(); }

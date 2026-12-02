@@ -393,26 +393,22 @@ async function products() {
     <div style="margin-top:10px"><button class="btn s p" onclick="saveP(${i})">Save</button> <span id="ok_${i}" class="sub"></span></div></div>`; }).join("");
 }
 async function saveP(i) {
-  const p = PR[i];
-  let opts = p.options.map((o, j) => { const price = Math.max(1, parseInt($(`#pr_${i}_${j}`).value) || o.price); const mrp = Math.max(price, parseInt($(`#mr_${i}_${j}`).value) || price); const x = { ...o, price, mrp }; if ($(`#on_${i}_${j}`).checked) delete x.off; else x.off = true; return x; });
-  const on = opts.filter(o => !o.off);
-  let inStock = $(`#st_${i}`).checked;
-  if (inStock && !on.length) { inStock = false; $(`#st_${i}`).checked = false; }
-  // the default size must be one that is on sale
-  if (on.length && !on.some(o => o.def)) { opts = opts.map(o => { const x = { ...o }; delete x.def; return x; }); opts.find(o => !o.off).def = true; }
-  const d = opts.find(o => o.def && !o.off) || on[0] || opts[0];
-  const wasOut = !p.in_stock;
-  const { error } = await sb.from("products").update({ options: opts, price: d.price, mrp: d.mrp, active: $(`#ac_${i}`).checked, in_stock: inStock }).eq("id", p.id);
-  const ok = $(`#ok_${i}`);
-  if (error) return ok.textContent = "Error: " + error.message;
-  Object.assign(PR[i], { options: opts, in_stock: inStock, active: $(`#ac_${i}`).checked });
-  ok.textContent = !on.length ? "Saved ✓ (koi size chalu nahi, isliye Out of stock dikhega)" : "Saved ✓";
-  if (wasOut && inStock && WAIT[p.id]) {
+  const p = PR[i], ok = $(`#ok_${i}`);
+  const opts = p.options.map((o, j) => ({ k: o.k, price: $(`#pr_${i}_${j}`).value.trim(), mrp: $(`#mr_${i}_${j}`).value.trim(), off: !$(`#on_${i}_${j}`).checked }));
+  ok.textContent = "Save ho raha hai…";
+  const { data, error } = await sb.rpc("admin_save_product", { p_id: p.id, p_options: opts, p_active: $(`#ac_${i}`).checked, p_in_stock: $(`#st_${i}`).checked });
+  if (error) return ok.textContent = /BAD_PRICE/.test(error.message) ? "Rate sahi daalo (1 ya zyada)" : "Error: " + error.message;
+  const wasOut = !data.was_in_stock;
+  Object.assign(PR[i], { options: data.options, in_stock: data.in_stock, active: data.active });
+  data.options.forEach((o, j) => { $(`#pr_${i}_${j}`).value = o.price; $(`#mr_${i}_${j}`).value = o.mrp; });
+  $(`#st_${i}`).checked = data.in_stock;
+  ok.textContent = data.options.every(o => o.off) ? "Saved ✓ (koi size chalu nahi, isliye Out of stock dikhega)" : "Saved ✓";
+  if (wasOut && data.in_stock && WAIT[p.id]) {
     ok.textContent = `Saved ✓ · ${WAIT[p.id]} customers ko email bhej rahe…`;
-    const { data, error: e2 } = await sb.functions.invoke("notify-restock", { body: { product_id: p.id } });
-    if (e2 || !data) ok.textContent = "Saved ✓ · Email nahi gaya, Notify list se call kar lo.";
-    else if (data.error === "NO_SMTP") ok.textContent = `Saved ✓ · Email setup baaki hai (SMTP_PASS) — Notify list se ${data.pending} customers ko call kar lo.`;
-    else { ok.textContent = `Saved ✓ · 📧 ${data.sent} customers ko email gaya${data.pending ? `, ${data.pending} baaki` : ""}. Ab Notify list se call bhi kar lo.`; WAIT[p.id] = data.pending || 0; }
+    const { data: r, error: e2 } = await sb.functions.invoke("notify-restock", { body: { product_id: p.id } });
+    if (e2 || !r) ok.textContent = "Saved ✓ · Email nahi gaya, Notify list se call kar lo.";
+    else if (r.error === "NO_SMTP") ok.textContent = `Saved ✓ · Email setup baaki hai (SMTP_PASS) — Notify list se ${r.pending} customers ko call kar lo.`;
+    else { ok.textContent = `Saved ✓ · 📧 ${r.sent} customers ko email gaya${r.pending ? `, ${r.pending} baaki` : ""}. Ab Notify list se call bhi kar lo.`; WAIT[p.id] = r.pending || 0; }
   }
 }
 /* ---------- 🔔 Notify list (out of stock demand) ---------- */

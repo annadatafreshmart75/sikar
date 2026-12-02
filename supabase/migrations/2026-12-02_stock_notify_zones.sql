@@ -338,4 +338,4 @@ begin
 end $function$;
 
 -- admin saves rates / stock through a checked function (products table is read-only for signed-in users)
--- see migration admin_save_product_ordered: public.admin_save_product(p_id text, p_options jsonb, p_active boolean, p_in_stock boolean)
+-- file: 2026-12-02_admin_save_product.sql

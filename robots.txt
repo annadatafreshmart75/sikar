@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /rider
+Disallow: /supabase/
+Disallow: /tools/
+
+Sitemap: https://annadatafreshmart.com/sitemap.xml

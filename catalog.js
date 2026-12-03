@@ -239,7 +239,7 @@ window.RECIPES = [
 Object.assign(window.T.en, {
   pdHome: "Home", pdVeg: "Fresh vegetables", pdDetails: "Product details", pdAbout: "About", pdUse: "Best for", pdKeep: "Storage",
   pdNut: "Nutrition (approx. per 100 g)", kcal: "kCal", protein: "Protein", fat: "Fat", carbs: "Carbs",
-  pdWhy: "Why shop from Annadata?", w1b: "Harvested the same morning", w1: "Picked at the Piprali farm and delivered in the 6–8 AM or 6–8 PM slot.",
+  pdWhy: "Why shop from Annadata?", w1b: "Fresh every morning", w1: "Order by 9 PM. Packed fresh from our farmers early next morning and delivered between 7 AM and 12 PM.",
   w2b: "Grown without chemical sprays", w2: "Our farm vegetables are grown with homemade khaad.", w3b: "Pay on delivery", w3: "Cash or UPI to the delivery partner. No minimum order.",
   pdSimilar: "Similar products", pdRecipes: "Recipes for you", pdSize: "Choose a size", pdView: "View details", back: "Back",
   rcTime: "Cook time", rcMin: "min", rcServes: "Servings", rcIng: "Ingredients", rcSteps: "Recipe", rcShop: "Vegetables for this recipe",
@@ -248,7 +248,7 @@ Object.assign(window.T.en, {
 Object.assign(window.T.hi, {
   pdHome: "होम", pdVeg: "ताज़ी सब्ज़ियाँ", pdDetails: "प्रोडक्ट की जानकारी", pdAbout: "जानकारी", pdUse: "किसमें इस्तेमाल करें", pdKeep: "कैसे रखें",
   pdNut: "पोषण (लगभग, प्रति 100 ग्राम)", kcal: "कैलोरी", protein: "प्रोटीन", fat: "फैट", carbs: "कार्ब्स",
-  pdWhy: "अन्नदाता से क्यों खरीदें?", w1b: "उसी सुबह तोड़ी हुई", w1: "पिपराली खेत से तोड़कर सुबह 6–8 या शाम 6–8 के स्लॉट में डिलीवरी।",
+  pdWhy: "अन्नदाता से क्यों खरीदें?", w1b: "हर सुबह ताज़ी", w1: "रात 9 बजे तक ऑर्डर करें। अगली सुबह किसानों से ताज़ी पैक होकर 7 से 12 बजे के बीच डिलीवरी।",
   w2b: "बिना केमिकल स्प्रे के", w2: "अपने खेत की सब्ज़ियाँ घर की बनी खाद से उगती हैं।", w3b: "डिलीवरी पर पेमेंट", w3: "डिलीवरी वाले को कैश या UPI। कोई न्यूनतम ऑर्डर नहीं।",
   pdSimilar: "मिलते-जुलते प्रोडक्ट", pdRecipes: "आपके लिए रेसिपी", pdSize: "साइज़ चुनें", pdView: "जानकारी देखें", back: "वापस",
   rcTime: "पकाने का समय", rcMin: "मिनट", rcServes: "लोगों के लिए", rcIng: "सामग्री", rcSteps: "बनाने का तरीका", rcShop: "इस रेसिपी की सब्ज़ियाँ",

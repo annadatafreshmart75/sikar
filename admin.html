@@ -552,19 +552,68 @@ async function saveScr() {
 const ROLE_L = { delivery: "🛵 Delivery", seller: "🥬 Seller", hr: "📋 HR / Manager", field: "🗺️ Field Work", support: "📞 Support", coordinator: "📋 Coordinator" };
 const ANS_L = { bike: "Bike", lic: "Licence", map: "Google Maps", road: "Sikar ke raaste", sold: "Pehle becha", upi: "Hisaab/UPI", early: "Subah aa sakte", deg: "Degree", team: "Team sambhali", tech: "Excel/Sheet", day: "Poora din bahar", talk: "Baat-cheet" };
 const APP_ST = { new: "🆕 Naya", called: "📞 Call kiya", selected: "✅ Select", rejected: "❌ Nahi" };
-let APP_F = "new";
+const ROLE_FULL = { delivery: "Delivery Partner", seller: "Sabzi Seller", hr: "HR / Team Manager", field: "Field Work" };
+const INTERVIEW = { day: "Ravivaar, 6 December", time: "subah 11 baje se dopahar 2 baje tak", place: "Gokulpura Stand, Sikar" };
+let APP_F = "new", APP_R = "hr";
+/* skill score out of 100 (same rules for everyone) */
+function appScore(a) {
+  const r = a.roles[0], x = a.answers || {}, v = (k, m) => m[x[k]] || 0;
+  const exp = { "1 saal se kam": 5, "1–3 saal": 10, "3+ saal": 15 }[a.experience] || 0;
+  const edu = (r === "hr" ? { "12th": 3, "Graduate": 12, "Post Graduate": 15 } : { "10th": 2, "12th": 4, "Graduate": 6, "Post Graduate": 8 })[a.education] || 0;
+  const n = (a.intro || "").trim().length, intro = n >= 120 ? 5 : n >= 50 ? 3 : 1;
+  const role = {
+    delivery: () => v("bike", { Haan: 20 }) + v("lic", { Haan: 20, "Ban raha hai": 8 }) + v("map", { Haan: 10, Thoda: 5 }) + v("road", { "Achhe se": 10, Thode: 5 }),
+    field: () => v("bike", { Haan: 15 }) + v("lic", { Haan: 15 }) + v("day", { Haan: 15, "Aadha din": 7 }) + v("talk", { "Haan, aaram se": 15, Thoda: 7 }),
+    seller: () => v("sold", { Dukaan: 25, "Sales job": 25, Thela: 20 }) + v("upi", { Haan: 20, Thoda: 10 }) + v("early", { "6 baje": 15, "7 baje": 10, "8 baje": 5 }),
+    hr: () => v("team", { "15+": 25, "6–15": 20, "1–5": 10 }) + v("tech", { "Achhe se": 20, Thoda: 10 })
+  }[r];
+  if (!role) return 0;
+  return Math.round(100 * (role() + exp + edu + intro) / (r === "hr" ? 80 : 88));
+}
+/* WhatsApp interview message, personalised by role */
+function appMsg(a) {
+  const r = a.roles[0], x = a.answers || {}, first = (a.name || "").trim().split(/\s+/)[0] || "";
+  const nm = first.charAt(0).toUpperCase() + first.slice(1).toLowerCase();
+  const hasExp = a.experience && a.experience !== "Koi nahi";
+  let good = "Aapka form dekhkar humein achha laga.";
+  if (r === "hr") good = `Aapki padhai (${a.education || "-"})${hasExp ? ` aur ${a.experience} ka experience` : " aur seekhne ki ichha"} humein achhi lagi.`;
+  else if ((r === "delivery" || r === "field") && x.bike === "Haan" && x.lic === "Haan") good = `Aapke paas bike aur licence hona${hasExp ? " aur aapka experience" : ""} humein achha laga.`;
+  else if (r === "seller" && x.sold && x.sold !== "Kabhi nahi") good = "Aapka pehle ka bechne ka experience humein achha laga.";
+  else if (hasExp) good = `Aapka ${a.experience} ka experience humein achha laga.`;
+  const docs = r === "delivery" || r === "field" ? "Aadhaar card aur driving licence" : "Aadhaar card";
+  return `Namaste ${nm} ji 🙏
+
+*Annadata Fresh Mart* mein *${ROLE_FULL[r] || r}* ke kaam ke liye interest dikhane ke liye dhanyavaad.
+
+Humein aapka form mil gaya hai. ${good}
+
+Aapka interview *${INTERVIEW.day}* ko rakha gaya hai.
+🕚 Samay: ${INTERVIEW.time}
+📍 Jagah: ${INTERVIEW.place}
+
+Kripya samay par pahunchein aur apna ${docs} saath laayein. Agar aap nahi aa sakte toh reply karke bata dijiye.
+
+Dhanyavaad,
+*Devansh Choudhary*
+Co-Founder, Annadata Fresh Mart`;
+}
 async function apps() {
-  let q = sb.from("job_applications").select("*").order("created_at", { ascending: false }).limit(300);
+  let q = sb.from("job_applications").select("*").order("created_at", { ascending: false }).limit(500);
   if (APP_F !== "all") q = q.eq("status", APP_F);
   const { data, error } = await q; if (error) return $("#body").innerHTML = `<p class="err">${esc(error.message)}</p>`;
   const f = (k, l) => `<button class="btn s ${APP_F === k ? "p" : ""}" onclick="APP_F='${k}';apps()">${l}</button>`;
-  const link = location.href.replace(/admin\.html.*$/, "join.html");
+  const cnt = {}; data.forEach(a => { const r = a.roles[0]; cnt[r] = (cnt[r] || 0) + 1; });
+  const rt = (k) => `<button class="btn s ${APP_R === k ? "p" : ""}" onclick="APP_R='${k}';apps()">${ROLE_L[k]} (${cnt[k] || 0})</button>`;
+  const list = data.filter(a => a.roles[0] === APP_R).map(a => ({ ...a, sc: appScore(a) })).sort((p, q) => q.sc - p.sc || new Date(p.created_at) - new Date(q.created_at));
+  const link = location.origin + location.pathname.replace(/[^/]*$/, "") + "join.html";
+  const scCol = s => s >= 80 ? "#1F7A3A" : s >= 60 ? "#B7791F" : "#9B2C2C";
   $("#body").innerHTML = `<p class="sub">Form ka link (ads aur WhatsApp ke liye): <a href="${link}" target="_blank">${link}</a></p>
-  <div class="filters">${f("new", "🆕 Naye")}${f("called", "📞 Call kiya")}${f("selected", "✅ Select")}${f("rejected", "❌ Nahi")}${f("all", "Sab")}<button class="btn s" onclick="apps()">↻ Refresh</button></div>` +
-  (data.length ? data.map(a => `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(a.name)}</b><span class="sub">${dt(a.created_at)} · ${APP_ST[a.status]}</span></div>
-    <div><a href="tel:+91${esc(a.phone)}">📞 ${esc(a.phone)}</a> · <a href="https://wa.me/91${esc(a.phone)}" target="_blank">WhatsApp</a></div>
+  <div class="filters">${["hr", "delivery", "seller", "field"].map(rt).join("")}</div>
+  <div class="filters">${f("new", "🆕 Naye")}${f("called", "📞 Call kiya")}${f("selected", "✅ Select")}${f("rejected", "❌ Nahi")}${f("all", "Sab")}<button class="btn s" onclick="apps()">↻ Refresh</button></div>
+  <p class="sub">Skill ke hisaab se rank (100 mein se). Intro zaroor padh lena — score sirf form ke jawab dekhta hai.</p>` +
+  (list.length ? list.map((a, i) => `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b><span class="pill" style="background:${scCol(a.sc)};color:#fff">#${i + 1} · ${a.sc}/100</span> ${esc(a.name)}</b><span class="sub">${dt(a.created_at)} · ${APP_ST[a.status]}</span></div>
+    <div><a href="tel:+91${esc(a.phone)}">📞 ${esc(a.phone)}</a> · <a href="https://wa.me/91${esc(a.phone)}?text=${encodeURIComponent(appMsg(a))}" target="_blank" rel="noopener">💬 WhatsApp (interview message)</a></div>
     <div class="sub">${a.age} saal${a.gender ? " · " + ({ male: "Ladka", female: "Ladki", other: "Other" })[a.gender] : ""} · 📍 ${esc(a.area)} · Bike: ${a.has_bike ? "✅" : "❌"} · Licence: ${a.has_licence ? "✅" : "❌"}</div>
-    <div>${a.roles.map(r => `<span class="pill">${ROLE_L[r] || esc(r)}</span>`).join(" ")}</div>
     ${a.education || a.experience ? `<div class="sub">🎓 ${esc(a.education || "-")} · 💼 Experience: ${esc(a.experience || "-")}</div>` : ""}
     ${a.answers && Object.keys(a.answers).length ? `<div class="sub">${Object.entries(a.answers).map(([k, v]) => `${esc(ANS_L[k] || k)}: <b>${esc(v)}</b>`).join(" · ")}</div>` : ""}
     ${a.note ? `<p class="sub">${a.intro ? "Kahan kaam kiya: " : ""}“${esc(a.note)}”</p>` : ""}${a.intro ? `<p class="sub">🙋 ${esc(a.intro)}</p>` : ""}${a.admin_note ? `<p class="sub">📝 ${esc(a.admin_note)}</p>` : ""}

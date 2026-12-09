@@ -468,7 +468,7 @@ async function showPinMap(center) {
   if (pinMap) { pinMap.remove(); pinMap = null; }
   const c = center || S.pin;
   pinMap = AFMap.make(box, c || AFMap.SIKAR, c ? 17 : 13);
-  pinMarker = L.marker(c || AFMap.SIKAR, { draggable: true, icon: AFMap.icon("home"), keyboard: true, title: t("pinTitle") }).addTo(pinMap);
+  pinMarker = window.L.marker(c || AFMap.SIKAR, { draggable: true, icon: AFMap.icon("home"), keyboard: true, title: t("pinTitle") }).addTo(pinMap);
   pinMarker.on("dragend", () => { const p = pinMarker.getLatLng(); setPin([p.lat, p.lng]); });
   pinMap.on("click", e => { pinMarker.setLatLng(e.latlng); setPin([e.latlng.lat, e.latlng.lng]); });
   if (c) setPin(c); else $("#pinMsg").textContent = t("pinTap");
@@ -481,9 +481,13 @@ function setPin(p) {
 function locateMe() {
   if (!navigator.geolocation) return showPinMap();
   $("#pinMsg").textContent = t("pinGetting");
+  // some in-app browsers (Instagram, Facebook…) never answer; open the map anyway after 10 s
+  let done = false;
+  const fail = () => { if (done) return; done = true; const m = $("#pinMsg"); if (m) m.textContent = t("pinDenied"); showPinMap(); };
+  const wait = setTimeout(fail, 10000);
   navigator.geolocation.getCurrentPosition(
-    pos => showPinMap([pos.coords.latitude, pos.coords.longitude]),
-    () => { $("#pinMsg").textContent = t("pinDenied"); showPinMap(); },
+    pos => { clearTimeout(wait); if (done) return; done = true; showPinMap([pos.coords.latitude, pos.coords.longitude]); },
+    () => { clearTimeout(wait); fail(); },
     { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
 }
 async function refreshQuote() {
@@ -532,7 +536,7 @@ async function pollTrack() {
   if (!$("#trackSheet").classList.contains("open")) { clearInterval(trk.timer); return; }
   const { data, error } = await sb.rpc("order_tracking", { p_id: trk.id });
   if (error || !data) { $("#trackUpd").textContent = t("errNet"); return; }
-  const put = (k, ll, kind) => { if (!ll) return; if (trk.mk[k]) trk.mk[k].setLatLng(ll); else trk.mk[k] = L.marker(ll, { icon: AFMap.icon(kind) }).addTo(trk.map); };
+  const put = (k, ll, kind) => { if (!ll) return; if (trk.mk[k]) trk.mk[k].setLatLng(ll); else trk.mk[k] = window.L.marker(ll, { icon: AFMap.icon(kind) }).addTo(trk.map); };
   if (data.lat) put("home", [data.lat, data.lng], "home");
   if (data.store) put("store", [data.store.lat, data.store.lng], "store");
   const r = data.rider;
@@ -540,7 +544,7 @@ async function pollTrack() {
   $("#trackSub").textContent = data.status === "delivered" ? t("st_delivered") + " ✓" : r ? t("trackOn", { n: r.name || t("trackRider") }) + (data.lat ? " · " + t("trackAway", { n: AFMap.km([r.lat, r.lng], [data.lat, data.lng]).toFixed(1) }) : "") : t("trackWait");
   $("#trackUpd").textContent = r ? t("trackUpd", { s: new Date(r.at).toLocaleTimeString(S.lang === "hi" ? "hi-IN" : "en-IN", { hour: "numeric", minute: "2-digit" }) }) : "";
   const pts = Object.values(trk.mk).map(m => m.getLatLng());
-  if (pts.length && (!trk.fitted || r)) { trk.map.fitBounds(L.latLngBounds(pts).pad(0.25), { maxZoom: 17 }); trk.fitted = true; }
+  if (pts.length && (!trk.fitted || r)) { trk.map.fitBounds(window.L.latLngBounds(pts).pad(0.25), { maxZoom: 17 }); trk.fitted = true; }
   if (data.status === "delivered" || data.status === "cancelled") clearInterval(trk.timer);
 }
 function waOrderText(order) {

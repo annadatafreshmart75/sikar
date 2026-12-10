@@ -366,15 +366,23 @@ function renderDrawer() {
   const fpct = freeLeft() > 0 ? 100 : Math.min(100, Math.round(tt.sub * 100 / C.freeDeliveryAbove));
   const hint = `<div class="hint"><img class="hint-ic" src="assets/ic/rider.png" alt="" width="40" height="40"><span style="flex:1">${deliveryHint(tt.sub)}<span class="hprog"><i style="width:${fpct}%"></i></span></span></div>`;
   if (S.view === "cart") {
-    $("#cartTitle").textContent = t("cart");
+    $("#cartTitle").textContent = `${t("cart")} · ${tt.count} ${tt.count === 1 ? t("item") : t("items")}`;
     const dd0 = deliveryDay();
-    const gx = guarHTML() + `<button class="linkbtn tk-link" type="button" data-g-tokri-cart>🧺 ${L("Want this every week? Make it a tokri", "हर हफ़्ते यही चाहिए? टोकरी बनाओ")}</button>`;
-    const when = gx + `<div class="slot-day cart-when">🌅 <b>${esc(t("slotDay", { d: dd0.label }))}, 7 AM–12 PM</b><small>${t("noteCart")}${dd0.add === 2 ? " " + t("slotLate") : ""}</small></div>`;
-    body.innerHTML = hint + when + `<div class="box">` + Object.entries(S.cart).map(([key, q]) => {
+    const strip = `<div class="hint cstrip"><img class="hint-ic" src="assets/ic/rider.png" alt="" width="40" height="40"><span style="flex:1"><b>🌅 ${esc(t("slotDay", { d: dd0.label }))}, 7 AM–12 PM</b><span class="cs-sub">${deliveryHint(tt.sub)}</span><span class="hprog"><i style="width:${fpct}%"></i></span></span></div>`;
+    const lines = `<div class="box">` + Object.entries(S.cart).map(([key, q]) => {
       const { p, o } = lineInfo(key);
       return `<div class="line"><img src="${imgSrc(p)}" alt=""><div><b>${esc(pname(p))}</b><small>${esc(oname(o))}</small><div class="lp num">${fmt(o.price * q)}${o.mrp > o.price ? `<s>${fmt(o.mrp * q)}</s>` : ""}</div></div>
         <div class="stp"><button type="button" data-dec="${key}" aria-label="−">−</button><span class="num">${q}</span><button type="button" data-inc="${key}" aria-label="+">+</button></div></div>`;
-    }).join("") + `</div>` + bill;
+    }).join("") + `</div>`;
+    // "forgot something?" — everyday kitchen basics not yet in the cart
+    const inCart = new Set(Object.keys(S.cart).map(k => k.split("|")[0]));
+    const miss = ["dh", "ch", "nb", "ad", "ls", "tm", "py", "al"].map(id => S.products.find(x => x.id === id))
+      .filter(p => p && !p.oos && !inCart.has(p.id) && p.options.length).slice(0, 5);
+    const missBox = miss.length ? `<div class="box miss"><h5>${L("Forgot something?", "कुछ भूल तो नहीं गए?")} 🤔</h5><div class="miss-row">${miss.map(p => { const o = defOpt(p);
+      return `<div class="miss-c"><img src="${imgSrc(p)}" alt="" width="64" height="64" loading="lazy"><b>${esc(pname(p))}</b><small class="num">${esc(oname(o))} · ${fmt(o.price)}</small><button type="button" class="addb" data-addkey="${p.id}|${o.k}">${t("add")}</button></div>`; }).join("")}</div></div>` : "";
+    const after = guarHTML() + `<button class="linkbtn tk-link" type="button" data-g-tokri-cart>🧺 ${L("Want this every week? Make it a tokri", "हर हफ़्ते यही चाहिए? टोकरी बनाओ")}</button>`
+      + `<p class="cs-note">${t("noteCart")}${dd0.add === 2 ? " " + t("slotLate") : ""}</p>`;
+    body.innerHTML = strip + lines + missBox + bill + after;
     foot.innerHTML = `<button class="btn btn-p btn-block" type="button" id="toCheckout">${S.session ? t("proceed") : t("loginToOrder")} · <span class="num">${fmt(tt.total)}</span></button>`;
     return;
   }
@@ -762,10 +770,13 @@ async function sendCode(email) {
 async function verifyCode(code) {
   const btn = $("#verifyBtn"); btn.disabled = true; btn.innerHTML = `<span class="spin"></span>`; loginErr("");
   try {
+    afBusy(L("Checking OTP… logging you in", "OTP जाँच रहे हैं… लॉगिन हो रहा है"));
     const { data, error } = await sb.auth.verifyOtp({ email: S.loginEmail, token: code, type: "email" });
     if (error) throw error;
     await onSignedIn(data.session);
+    afBusyEnd();
   } catch (e) {
+    afBusyEnd();
     const m = String(e?.message || "");
     setErr("fCode", e?.status === 429 || /rate/i.test(m) ? t("errRate") : (!navigator.onLine || /fetch/i.test(m)) ? t("errNet") : t("errCode"));
     btn.disabled = false; btn.textContent = t("verify");
@@ -774,9 +785,14 @@ async function verifyCode(code) {
 async function googleLogin() {
   if (!sb) return loginErr(t("errNet"));
   ss.set("af_after_login", S.afterLogin || "");
+  afBusy(L("Opening Google login…", "Google लॉगिन खुल रहा है…"));
+  setTimeout(afBusyEnd, 8000);
   const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: "select_account" } } });
-  if (error) loginErr(errText(error));
+  if (error) { afBusyEnd(); loginErr(errText(error)); }
 }
+/* loading screen reused while logging in */
+function afBusy(msg) { if (window.afShowSplash) window.afShowSplash(msg); }
+function afBusyEnd() { if (window.afHideSplash) window.afHideSplash(true); }
 async function loadProfile() {
   await loadProfile0();
   const f = $("#fest"); if (f) winterGreet(f, S.lang, festName());
@@ -1041,9 +1057,9 @@ const PI = id => (window.PINFO || {})[id];
 function pic(p, cls = "", w = 300, lazy = true) {
   const info = PI(p.id), alt = esc(pname(p));
   if (!info) return `<img src="assets/${esc(p.image || "logo-badge.png")}" alt="${alt}" ${lazy ? 'loading="lazy"' : ""} width="${w}" height="${w}"${cls ? ` class="${cls}"` : ""}>`;
-  return `<picture><source type="image/webp" srcset="assets/products/${info.img}.webp?v=3"><img src="assets/products/${info.img}.jpg?v=3" alt="${alt}" ${lazy ? 'loading="lazy" decoding="async"' : ""} width="${w}" height="${w}"${cls ? ` class="${cls}"` : ""}></picture>`;
+  return `<picture><source type="image/webp" srcset="assets/products/${info.img}-400.webp?v=3 400w, assets/products/${info.img}.webp?v=3 800w" sizes="${w > 300 ? "100vw" : "(max-width: 600px) 45vw, 200px"}"><img src="assets/products/${info.img}.jpg?v=3" alt="${alt}" ${lazy ? 'loading="lazy" decoding="async"' : ""} width="${w}" height="${w}"${cls ? ` class="${cls}"` : ""}></picture>`;
 }
-const imgSrc = p => PI(p.id) ? `assets/products/${PI(p.id).img}.jpg?v=3` : `assets/${p.image}?v=3`;
+const imgSrc = p => PI(p.id) ? `assets/products/${PI(p.id).img}-400.webp?v=3` : `assets/${p.image}?v=3`;
 S.pdp = null; S.pdpOpt = {};
 function openPdp(id, push = true) {
   const p = S.products.find(x => x.id === id); if (!p) return;
@@ -1185,6 +1201,7 @@ const PRIZE_EMOJI = { MONTH_VEG: "🏆", WEEK_VEG: "🥬", W500: "💰", W100: "
 S.home = store.get("af_home", null); S.rw = null; S.offers = [];
 async function loadStorefront() {
   if (sb) try { const { data } = await sb.rpc("storefront"); if (data) { S.home = data; store.set("af_home", data); } } catch {}
+  S.homeDone = true;
   renderHomeTop();
 }
 const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -1253,6 +1270,8 @@ function winterGreet(fest, lang, name) {
 const festName = () => (S.profile && S.profile.full_name) || "";
 function renderHomeTop() {
   const fest = $("#fest"); if (!fest) return;
+  // first visit, banner data not here yet: show a shimmer, never the old fallback design
+  if (!S.home && !S.homeDone) { fest.className = "fest skel"; renderChips(); renderOffers(); renderScratchStrip(); renderReorder(); renderCook(); return; }
   const b = pickBanner() || { theme: "farm", en_title: "Fresh every morning", hi_title: "हर सुबह ताज़ा", en_sub: t("heroLead"), hi_sub: t("heroLead") };
   const key = THEMES[b.theme] ? b.theme : "farm", th = THEMES[key];
   fest.className = "fest t-" + key;
@@ -2136,8 +2155,7 @@ async function boot() {
   initStage();
   updateInstallUI();
   readAuthErrorFromUrl();
-  loadProducts();
-  loadStorefront();
+  Promise.allSettled([loadProducts(), loadStorefront()]).then(() => requestAnimationFrame(() => window.afHideSplash && window.afHideSplash()));
   if (sb) loadRecipes();
   showCookieBar();
   if (!sb) return;

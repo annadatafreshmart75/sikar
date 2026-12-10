@@ -1150,3 +1150,23 @@ p.area.ok{background:var(--leaf-soft);color:var(--forest);font-weight:700;paddin
 .seo-k{font-size:15.5px;color:var(--ink-2);background:var(--gold-soft);border-radius:14px;padding:14px 18px}
 .seo-k b{color:var(--ink)}
 @media(max-width:760px){.seo{padding-top:40px}.seo-g{grid-template-columns:1fr}}
+
+/* cart v2: items first, forgot-something row */
+.cstrip b{display:block;font-size:14.5px}
+.cstrip .cs-sub{display:block;font-size:13px;margin-top:2px}
+.miss-row{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 6px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.miss-c{flex:0 0 104px;scroll-snap-align:start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
+.miss-c img{width:64px;height:64px;object-fit:cover;border-radius:10px}
+.miss-c b{font-size:13px;line-height:1.2;margin-top:4px}
+.miss-c small{font-size:12px;color:var(--ink-2)}
+.miss-c .addb{margin-top:6px;width:100%}
+.cs-note{font-size:12.5px;color:var(--ink-3);margin:6px 2px 4px;line-height:1.45}
+
+/* toast never covers an open sheet/modal title */
+body.lock .toast{top:auto;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px)}
+body.lock .toast.show{transform:translate(-50%,0)}
+
+/* banner placeholder until real banner data arrives */
+.fest.skel{background:linear-gradient(100deg,#2a5a37 20%,#3d7a4d 40%,#2a5a37 60%) 0 0/300% 100%;animation:festSk 1.3s linear infinite}
+.fest.skel>*{visibility:hidden}
+@keyframes festSk{to{background-position:-200% 0}}

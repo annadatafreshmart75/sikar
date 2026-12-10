@@ -1170,3 +1170,4 @@ body.lock .toast.show{transform:translate(-50%,0)}
 .fest.skel{background:linear-gradient(100deg,#2a5a37 20%,#3d7a4d 40%,#2a5a37 60%) 0 0/300% 100%;animation:festSk 1.3s linear infinite}
 .fest.skel>*{visibility:hidden}
 @keyframes festSk{to{background-position:-200% 0}}
+.tk-done{text-align:center;margin:4px 0 12px}

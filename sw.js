@@ -1,5 +1,5 @@
-const CACHE = "annadata-v31";
-const CORE = ["./", "./index.html", "./style.css?v=23", "./config.js?v=22", "./app.js?v=25", "./catalog.js?v=6", "./assets/supabase.js", "./manifest.webmanifest", "./assets/logo-h.png", "./assets/icon-192.png", "./assets/splash-badge.webp", "./assets/farm-scene.svg?v=1", "./assets/fonts/mukta-latin-400-normal.woff2", "./assets/fonts/fraunces-latin-600-normal.woff2"];
+const CACHE = "annadata-v32";
+const CORE = ["./", "./index.html", "./style.css?v=24", "./config.js?v=22", "./app.js?v=26", "./catalog.js?v=6", "./assets/supabase.js", "./manifest.webmanifest", "./assets/logo-h.png", "./assets/icon-192.png", "./assets/splash-badge.webp", "./assets/farm-scene.svg?v=1", "./assets/fonts/mukta-latin-400-normal.woff2", "./assets/fonts/fraunces-latin-600-normal.woff2"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener("fetch", e => {

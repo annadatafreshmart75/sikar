@@ -380,9 +380,7 @@ function renderDrawer() {
       .filter(p => p && !p.oos && !inCart.has(p.id) && p.options.length).slice(0, 5);
     const missBox = miss.length ? `<div class="box miss"><h5>${L("Forgot something?", "कुछ भूल तो नहीं गए?")} 🤔</h5><div class="miss-row">${miss.map(p => { const o = defOpt(p);
       return `<div class="miss-c"><img src="${imgSrc(p)}" alt="" width="64" height="64" loading="lazy"><b>${esc(pname(p))}</b><small class="num">${esc(oname(o))} · ${fmt(o.price)}</small><button type="button" class="addb" data-addkey="${p.id}|${o.k}">${t("add")}</button></div>`; }).join("")}</div></div>` : "";
-    const after = guarHTML() + `<button class="linkbtn tk-link" type="button" data-g-tokri-cart>🧺 ${L("Want this every week? Make it a tokri", "हर हफ़्ते यही चाहिए? टोकरी बनाओ")}</button>`
-      + `<p class="cs-note">${t("noteCart")}${dd0.add === 2 ? " " + t("slotLate") : ""}</p>`;
-    body.innerHTML = strip + lines + missBox + bill + after;
+    body.innerHTML = strip + lines + missBox + bill;
     foot.innerHTML = `<button class="btn btn-p btn-block" type="button" id="toCheckout">${S.session ? t("proceed") : t("loginToOrder")} · <span class="num">${fmt(tt.total)}</span></button>`;
     return;
   }
@@ -621,6 +619,7 @@ function renderDone() {
       <button class="btn btn-w btn-block" type="button" id="toCodBtn" style="margin-top:8px">${t("payCodInstead")}</button><p class="msg err" id="payErr" hidden></p></div>`
     : `<div class="done"><div class="tick"><svg class="i"><use href="#check"/></svg></div><h4>${t("orderPlaced")}</h4>
     <p><b>${t("orderNo", { n: o.id })}</b> · <span class="num">${fmt(o.total)}</span><br>${esc(t("orderPlacedSub", { slot: o.slot }))}</p>${o.pickupStore ? `<p class="pickok">🏪 ${L("Pick up from", "यहाँ से लें")}: <b>${esc(o.pickupStore.name)}</b><br><small>${esc(o.pickupStore.address || "")}</small> · <a href="https://www.google.com/maps?q=${o.pickupStore.lat},${o.pickupStore.lng}" target="_blank" rel="noopener">${L("Map", "मैप")} ↗</a></p>` : ""}${online ? `<p class="paidok">✓ ${t("paidOk", { n: amt.toLocaleString("en-IN") })}</p>` : ""}</div>`) + `
+    <p class="tk-done"><button class="linkbtn tk-link" type="button" data-g-tokri-done>🧺 ${L("Want this every week? Make it a tokri", "हर हफ़्ते यही चाहिए? टोकरी बनाओ")}</button></p>
     ${upi ? `<div class="box"><h5>${t("upiPayTitle")}</h5><a class="btn btn-g btn-block" href="${upiLink}">${t("upiPayBtn", { n: o.total })}</a>
       <div class="f" style="margin-top:12px" id="fRef"><label for="upiRef">${t("upiRef")}</label><input id="upiRef" inputmode="numeric" maxlength="22"><span class="err"></span></div>
       <button class="btn btn-o btn-block" type="button" id="upiRefBtn">${t("upiRefBtn")}</button></div>` : ""}
@@ -1988,6 +1987,7 @@ document.addEventListener("click", e => {
   if (d.gBkNew) { if (newDraft(d.gBkNew)) renderAccount(); return; }
   if ("gBkSave" in d) return saveTokri();
   if (d.gDay) { el.setAttribute("aria-pressed", String(el.getAttribute("aria-pressed") !== "true")); return; }
+  if ("gTokriDone" in d) { if (!S.session) return openLogin(); S.lastOrd = S.lastOrder; if (!newDraft("last")) return; closeLayer($("#cartDrawer")); return setTimeout(() => openAccount("tokri"), 250); }
   if ("gTokriCart" in d) { if (!S.session) { return openLogin(); } newDraft("cart"); closeLayer($("#cartDrawer")); return setTimeout(() => openAccount("tokri"), 250); }
   if ("gPrefs" in d) { S.prefsOpen = !S.prefsOpen; return renderCook(); }
   if (d.gFam) { S.prefs.family = Math.max(1, Math.min(15, S.prefs.family + +d.gFam)); return renderCook(); }
